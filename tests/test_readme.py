@@ -38,6 +38,29 @@ def test_decimals_in_the_results_text_come_from_the_tables(readme, tables):
     assert unknown == []
 
 
+def test_counts_of_the_protocol_and_the_limits_come_from_the_results(readme):
+    text = readme.split("## Protocol")[1].split("## Licence and sources")[0]
+    results = {
+        name: json.loads((ROOT / "results" / f"{name}.json").read_text())
+        for name in ("data_check", "e2_campaigns")
+    }
+    check, e2 = results["data_check"], results["e2_campaigns"]
+    pool, settings = e2["candidates"], e2["settings"]
+    budgets = ", ".join(str(b) for b in settings["budgets"][:-1])
+    sentences = [
+        f"Drugs with at least {check['min_measurements']} measurements take part",
+        f"Budgets {budgets} and {settings['budgets'][-1]} measurements, "
+        f"picked in batches of {settings['batch']}",
+        f"{check['drugs']} drugs take part in E1",
+        f"the {check['drugs_with_min_measurements']} of them with at least "
+        f"{check['min_measurements']} measurements",
+        f"the pool has {pool['min']} to {pool['max']} candidates",
+        f"{check['mixtures']:,} mixtures and {check['formulations']:,} formulations",
+        f"more than {check['formulations'] // check['mixtures']} temperatures",
+    ]
+    assert [s for s in sentences if s not in text] == []
+
+
 def test_result_files_hold_finite_numbers_only():
     files = sorted((ROOT / "results").glob("*.json"))
     assert len(files) >= 8

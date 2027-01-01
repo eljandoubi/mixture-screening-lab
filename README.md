@@ -307,7 +307,7 @@ Both runs shared a busy laptop (mean load average 18.4 in E1 and 10.0 in E2). Th
 - `src/mixture_screening/`: the package. `data.py`, `features.py`, `splits.py`, `metrics.py` and `bootstrap.py` hold the table, the features, the split rules and the metrics with the bootstrap over drugs. `models.py` and `deepsets.py` hold the five predictors. `e1.py`, `e2.py`, `e3.py` and the matching `*_analysis.py` files hold the experiments, `campaigns.py` the strategies and the exact random baseline, `report.py` and `figures.py` the tables and figures of this README.
 - `scripts/`: one script per step, each prints the path it wrote. `fetch_data.py` downloads the pinned files and checks their sha256.
 - `results/`: the JSON files that this README cites, the three figures, and the base predictions of E2 (`e2_base.npz` for the protocol rule, `e2_base_rank.npz` for the exploratory rule).
-- `tests/`: unit tests with hand-calculated expected values, and a toy run of the whole pipeline. They need no network. `test_readme.py` compares every table of this README with `scripts/report.py` and checks that each decimal in the Results section appears in a table.
+- `tests/`: unit tests with hand-calculated expected values, and a toy run of the whole pipeline. They need no network. `test_readme.py` compares every table of this README with `scripts/report.py`, checks that each decimal in the Results section appears in a table, and matches the counts written in the Protocol and the Limits with `results/data_check.json` and `results/e2_campaigns.json`.
 - `data/`: the downloaded files and the fold caches. Git ignores it.
 
 ## Reproduce
