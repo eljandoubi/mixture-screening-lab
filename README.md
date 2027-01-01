@@ -16,7 +16,7 @@ The study uses one public table, five models and four experiments (E0 to E3). Th
 
 Every number in this section is copied from `results/*.json` by `scripts/report.py`, and a test compares each table with this file. Intervals are 95 percent bootstrap intervals that resample drugs, not rows. E1 has 3 repetitions of 5-fold splits; E2 has 124 held-out drugs, each with 3 seeds of the base ensemble.
 
-In short: on a new drug the level of the label is hard to predict and the order of its formulations is not. The best model is only a little better than the mean of the training labels (RMSE 0.915 against 1.063). Yet the ensemble orders the formulations of a new drug with a median Spearman rho of 0.755. A search guided by it finds several times more of the best formulations than random picks with the same budget.
+In short: on a new drug the level of the label is hard to predict, and the order of its formulations is much easier. The best model is only a little better than the mean of the training labels (RMSE 0.915 against 1.063). Yet the ensemble orders the formulations of a new drug with a median Spearman rho of 0.755. A search guided by it finds several times more of the best formulations than random picks with the same budget.
 
 ### E0: what can be predicted at all
 
@@ -129,8 +129,8 @@ Comparison with the published levels (claims 2 and 3):
 - Random splits look much better than what a new drug gets (claim 1 holds). HGB has an RMSE of 0.105 on the random split and 0.915 on new drugs, where the mean of the training labels has 1.063. The shift is above 0 for all three models; the solvent-system split sits in between (+0.323 for HGB).
 - The random split works as a lookup. 0.997 of its test rows have a twin in the training rows, and copying the label of the twin nearest in temperature has an MAE of 0.081, against 0.074 for HGB. No test row of the drug split has a twin (0.000), and 0.001 of the solvent-system rows do.
 - Inside a new drug the order is partly kept: the Spearman rho inside a drug falls from 0.962 for HGB on the random split to 0.551 on new drugs. Deep Sets keeps 0.694 (0.965 on the random split), with a larger spread over repetitions (0.071).
-- Neither network beats gradient boosting here. Deep Sets minus HGB in RMSE is +0.024 on the random split and +0.082 on new drugs (both intervals above 0) and +0.001 on new solvent systems (the interval contains 0).
-- On new drugs only HGB is clearly better than the mean of the training labels: HGB minus drug mean is -0.148 [-0.226, -0.065], while the intervals of Deep Sets (-0.066 [-0.176, +0.045]) and of ridge (-0.083 [-0.180, +0.011]) contain 0.
+- In RMSE neither network beats gradient boosting here: Deep Sets minus HGB is +0.024 on the random split and +0.082 on new drugs (both intervals above 0) and +0.001 on new solvent systems (the interval contains 0). Deep Sets does keep the order inside a new drug better than HGB (0.694 against 0.551 for the Spearman rho inside a drug).
+- On new drugs only HGB is clearly better in RMSE than the mean of the training labels: HGB minus drug mean is -0.148 [-0.226, -0.065], while the intervals of Deep Sets (-0.066 [-0.176, +0.045]) and of ridge (-0.083 [-0.180, +0.011]) contain 0.
 - Claim 2 holds in its order-of-magnitude form (best per-fold MAE 0.074, under the limit of 0.13) and claim 3 holds (HGB MAE 0.299 on the split by drug and solvent system, within 0.15 of the published 0.33). The two published setups differ from mine, so both comparisons say only that the levels are of the same size (Method notes).
 
 ### E2: how far the ranking can be trusted and what a search saves
