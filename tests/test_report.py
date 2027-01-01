@@ -1,3 +1,4 @@
+import copy
 import json
 
 import pytest
@@ -66,6 +67,20 @@ def test_headline_repeats_the_numbers_of_the_result_files(results):
     assert f"{greedy['paired']['recall']['mean']:+.3f}" in bullets[2]
     assert f"with {greedy['equivalent_budget']['mean']:.1f} measurements" in bullets[2]
     assert f"({at_budget['n_drugs']} drugs)" in bullets[2]
+
+
+def test_the_headline_names_the_model_of_the_shift_it_quotes(results):
+    changed = copy.deepcopy(results)
+    best_drug = changed["e1"]["claims"]["random_split_is_optimistic"][
+        "best_model_on_drug_split"
+    ]
+    other = "ridge" if best_drug == "deepsets" else "deepsets"
+    changed["e1"]["splits"]["random"][other]["rmse"]["mean"] = 0.001
+    shift = changed["e1"]["differences"]["drug_minus_random"][best_drug]["rmse"]
+    bullet = report.headline(changed["e1"], changed["e2"]).splitlines()[0]
+    assert f"0.001 for the best model ({report.MODEL_NAMES[other]})" in bullet
+    assert f"The shift of {report.MODEL_NAMES[best_drug]} from random" in bullet
+    assert f"drugs is {shift['estimate']:+.3f} with" in bullet
 
 
 def test_budgets_are_listed_in_numeric_order_whatever_the_key_order(results):

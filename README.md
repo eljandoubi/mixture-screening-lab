@@ -8,7 +8,7 @@ The study uses one public table, five models and four experiments (E0 to E3). Th
 
 [//]: # (table:headline)
 
-- RMSE on the label: 0.105 for the best model (HGB) on a random split by measurement, 0.915 for the best model (HGB) on drugs that are not in the training rows, and 1.063 for the mean of the training labels. The shift from random to new drugs is +0.809 with a 95 percent interval of [+0.725, +0.898].
+- RMSE on the label: 0.105 for the best model (HGB) on a random split by measurement, 0.915 for the best model (HGB) on drugs that are not in the training rows, and 1.063 for the mean of the training labels. The shift of HGB from random to new drugs is +0.809 with a 95 percent interval of [+0.725, +0.898].
 - Inside a drug that the model has not seen, the ensemble ranks the formulations of that drug with a median Spearman rho of 0.755 (95 percent interval [0.697, 0.805], 124 drugs); ranking by the temperature alone gives a median of 0.404.
 - With 20 measurements on a new drug (123 drugs), random picks find 0.146 of its top 10 percent of formulations on average (exact). Greedy picks find 0.639 (difference +0.493, 95 percent interval [+0.461, +0.528]), the share that random picks reach with 115.6 measurements. UCB picks find 0.637 (difference +0.492, 95 percent interval [+0.459, +0.527]), the share that random picks reach with 115.2 measurements.
 

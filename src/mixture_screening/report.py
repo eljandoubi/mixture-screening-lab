@@ -607,8 +607,8 @@ def headline(e1: dict, e2: dict) -> str:
         f"({MODEL_NAMES[best_random]}) on a random split by measurement, "
         f"{rmse_drug:.3f} for the best model ({MODEL_NAMES[best_drug]}) on drugs "
         f"that are not in the training rows, and {rmse_mean:.3f} for the mean of "
-        f"the training labels. The shift from random to new drugs is "
-        f"{shift['estimate']:+.3f} with a 95 percent interval of "
+        f"the training labels. The shift of {MODEL_NAMES[best_drug]} from random "
+        f"to new drugs is {shift['estimate']:+.3f} with a 95 percent interval of "
         f"{_range(shift, signed=True)}."
     )
     ranking = e2["ranking"]
