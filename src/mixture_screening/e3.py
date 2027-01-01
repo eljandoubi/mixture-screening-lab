@@ -57,10 +57,17 @@ def stereo_twins(
     """Drugs that share a structure once stereo marks (and counter-ions) are removed."""
     smiles = dict(zip(frame["compound_id"].tolist(), frame["smiles"], strict=True))
     groups: dict[str, list[int]] = defaultdict(list)
+    marked = fragmented = 0
     for drug in drugs:
         groups[flat_smiles(smiles[drug], strip_counter_ions)].append(int(drug))
+        molecule = Chem.MolFromSmiles(smiles[drug])
+        flat = Chem.MolToSmiles(molecule, isomericSmiles=False)
+        marked += Chem.MolToSmiles(molecule) != flat
+        fragmented += len(Chem.GetMolFrags(molecule)) > 1
     twins = [sorted(g) for g in groups.values() if len(g) > 1]
     return {
+        "drugs_with_stereo_marks": marked,
+        "drugs_with_counter_ions": fragmented,
         "groups": len(twins),
         "pairs": sum(len(g) * (len(g) - 1) // 2 for g in twins),
         "drugs": sum(len(g) for g in twins),
@@ -158,6 +165,7 @@ def e3_labels(
             **{name: noise_share(v, mse) for name, v in floors.items()},
         }
     return {
+        "drugs": len(drugs),
         "duplicates": {"repaired": duplicates, "not_repaired": unrepaired},
         "stereo": stereo,
         "noise": {"quadratic": quadratic, "floor_variance": floors, "shares": shares},

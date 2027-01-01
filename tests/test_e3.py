@@ -82,6 +82,9 @@ def test_stereo_twins_count_pairs_and_rows_touched():
         180,
     )
     assert parent["members"] == [[10, 11, 12]]
+    # Two alanines carry stereo marks and one drug is a salt.
+    assert flat["drugs_with_stereo_marks"] == 2
+    assert flat["drugs_with_counter_ions"] == 1
 
 
 def test_twin_leak_counts_rows_whose_drug_has_a_twin_in_another_fold():
