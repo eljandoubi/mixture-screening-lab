@@ -7,7 +7,12 @@ from pathlib import Path
 import torch
 from threadpoolctl import threadpool_limits
 
-from mixture_screening.e2 import drug_folds, eligible_drugs, run_base_fold
+from mixture_screening.e2 import (
+    cached_base_fold,
+    drug_folds,
+    eligible_drugs,
+    run_base_fold,
+)
 from mixture_screening.features import Compounds
 from mixture_screening.protocol import load_protocol
 from mixture_screening.store import load_table
@@ -32,7 +37,7 @@ def main() -> None:
     ran = 0
     with threadpool_limits(args.threads):
         for number, held in enumerate(folds):
-            if (args.cache_dir / f"base_f{number}.json").exists():
+            if cached_base_fold(args.cache_dir, number) is not None:
                 continue
             if args.max_folds and ran >= args.max_folds:
                 break

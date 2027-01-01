@@ -7,7 +7,7 @@ from pathlib import Path
 import torch
 from threadpoolctl import threadpool_limits
 
-from mixture_screening.e1 import SPLITS, Task, run_task
+from mixture_screening.e1 import SPLITS, Task, cached_task, run_task
 from mixture_screening.features import Compounds
 from mixture_screening.protocol import load_protocol
 from mixture_screening.store import load_table
@@ -37,7 +37,7 @@ def main() -> None:
             for split in args.splits:
                 for fold in range(protocol["splits"]["n_folds"]):
                     task = Task(split, seed, fold)
-                    if (args.cache_dir / f"{task.name}.json").exists():
+                    if cached_task(args.cache_dir, task) is not None:
                         continue
                     if args.max_tasks and ran >= args.max_tasks:
                         return
