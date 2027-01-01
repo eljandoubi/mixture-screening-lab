@@ -34,11 +34,35 @@ def table_rows(text):
 def test_every_table_is_rendered_from_the_results(results):
     tables = report.render_all(results)
     assert list(tables) == list(report.TABLES)
-    for text in tables.values():
+    for name, text in tables.items():
+        if name == "headline":
+            continue
         for part in text.split("\n\n"):
             lines = part.splitlines()
             assert set(lines[1]) <= set("| -")
             assert len({line.count(" | ") for line in lines}) == 1
+
+
+def test_headline_repeats_the_numbers_of_the_result_files(results):
+    bullets = report.render_all(results)["headline"].splitlines()
+    assert len(bullets) == 3
+    assert all(line.startswith("- ") for line in bullets)
+    e1, e2 = results["e1"], results["e2"]
+    claim = e1["claims"]["random_split_is_optimistic"]
+    best = claim["best_model_on_drug_split"]
+    shift = e1["differences"]["drug_minus_random"][best]["rmse"]
+    assert f"{e1['splits']['drug'][best]['rmse']['mean']:.3f}" in bullets[0]
+    assert f"{shift['estimate']:+.3f}" in bullets[0]
+    assert f"{shift['high']:+.3f}]" in bullets[0]
+    assert f"{e2['ranking']['median']:.3f}" in bullets[1]
+    assert f"{e2['drugs']} drugs" in bullets[1]
+    budget = list(e2["budgets"])[-2]
+    at_budget = e2["budgets"][budget]
+    greedy = at_budget["strategies"]["greedy"]
+    assert f"With {budget} measurements" in bullets[2]
+    assert f"{greedy['paired']['recall']['mean']:+.3f}" in bullets[2]
+    assert f"{greedy['equivalent_budget']['mean']:.1f} random" in bullets[2]
+    assert f"({at_budget['n_drugs']} drugs)" in bullets[2]
 
 
 def test_rows_of_the_tables_match_the_design(results):

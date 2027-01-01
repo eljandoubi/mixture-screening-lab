@@ -30,6 +30,7 @@ STRATEGY_NAMES = {
 MODELS = tuple(MODEL_NAMES)
 NON_CONSTANT = ("ridge", "hgb", "deepsets")
 TABLES = (
+    "headline",
     "e0",
     "e1_metrics",
     "e1_shift",
@@ -556,6 +557,60 @@ def table_claims(e1: dict, e2: dict) -> str:
     return markdown(["Claim", "Evidence", "Verdict"], rows)
 
 
+def _range(entry: dict, digits: int = 3, signed: bool = False) -> str:
+    sign = "+" if signed else ""
+    return f"[{entry['low']:{sign}.{digits}f}, {entry['high']:{sign}.{digits}f}]"
+
+
+def headline(e1: dict, e2: dict) -> str:
+    """Three bullets with the numbers to quote, worded so that any sign reads true."""
+    random = e1["splits"]["random"]
+    drug = e1["splits"]["drug"]
+    claim = e1["claims"]["random_split_is_optimistic"]
+    best_drug = claim["best_model_on_drug_split"]
+    best_random = min(NON_CONSTANT, key=lambda m: random[m]["rmse"]["mean"])
+    shift = e1["differences"]["drug_minus_random"][best_drug]["rmse"]
+    rmse_random = random[best_random]["rmse"]["mean"]
+    rmse_drug = drug[best_drug]["rmse"]["mean"]
+    rmse_mean = drug["global_mean"]["rmse"]["mean"]
+    first = (
+        f"- RMSE on the label: {rmse_random:.3f} for the best model "
+        f"({MODEL_NAMES[best_random]}) on a random split by measurement, "
+        f"{rmse_drug:.3f} for the best model ({MODEL_NAMES[best_drug]}) on drugs "
+        f"that are not in the training rows, and {rmse_mean:.3f} for the mean of "
+        f"the training labels. The shift from random to new drugs is "
+        f"{shift['estimate']:+.3f} with a 95 percent interval of "
+        f"{_range(shift, signed=True)}."
+    )
+    ranking = e2["ranking"]
+    second = (
+        "- Inside a drug that the model has not seen, the ensemble ranks the "
+        f"formulations of that drug with a median Spearman rho of "
+        f"{ranking['median']:.3f} (95 percent interval {_range(ranking)}, "
+        f"{e2['drugs']} drugs)."
+    )
+    budgets = list(e2["budgets"])
+    budget = budgets[-2] if len(budgets) > 1 else budgets[-1]
+    at_budget = e2["budgets"][budget]
+    random_recall = at_budget["random_exact"]["recall"]["mean"]
+    found = []
+    for strategy in ("greedy", "ucb"):
+        entry = at_budget["strategies"][strategy]
+        paired = entry["paired"]["recall"]
+        found.append(
+            f"{STRATEGY_NAMES[strategy]} {entry['recall']['mean']:.3f} "
+            f"(difference to random {paired['mean']:+.3f}, 95 percent interval "
+            f"{_range(paired, signed=True)}; equal to "
+            f"{entry['equivalent_budget']['mean']:.1f} random measurements)"
+        )
+    third = (
+        f"- With {budget} measurements on a new drug, the share of its top 10 "
+        f"percent of formulations that is found is {random_recall:.3f} for random "
+        f"picks (exact) and {'; '.join(found)} ({at_budget['n_drugs']} drugs)."
+    )
+    return "\n".join([first, second, third])
+
+
 def load_results(results_dir: Path) -> dict:
     names = {
         "e0": "e0_variance.json",
@@ -573,6 +628,7 @@ def load_results(results_dir: Path) -> dict:
 
 def render_all(results: dict) -> dict[str, str]:
     return {
+        "headline": headline(results["e1"], results["e2"]),
         "e0": table_e0(results["e0"]),
         "e1_metrics": table_e1_metrics(results["e1"]),
         "e1_shift": table_e1_shift(results["e1"]),
