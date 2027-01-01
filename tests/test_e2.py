@@ -126,6 +126,22 @@ def test_a_finished_base_fold_is_not_trained_again(tmp_path, monkeypatch):
     )
 
 
+def test_a_base_fold_with_an_incomplete_cache_is_trained_again(tmp_path):
+    table, compounds = toy_problem(rows=360)
+    first = e2.run_base_fold(
+        table, compounds, E2_PROTOCOL, 1, np.array([0, 2]), tmp_path
+    )
+    (tmp_path / "base_f1.json").write_text('{"fold": 1')  # killed during the write
+    assert e2.cached_base_fold(tmp_path, 1) is None
+    again = e2.run_base_fold(
+        table, compounds, E2_PROTOCOL, 1, np.array([0, 2]), tmp_path
+    )
+    assert again["epochs"] == first["epochs"]
+    assert again["rows"] == first["rows"]
+    (tmp_path / "base_f1.npz").unlink()
+    assert e2.cached_base_fold(tmp_path, 1) is None
+
+
 def test_load_base_puts_the_folds_together_row_by_row(tmp_path):
     table, compounds = toy_problem(rows=360)
     folds = e2.drug_folds(np.arange(6), 2, 0)

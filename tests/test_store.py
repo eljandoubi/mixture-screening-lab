@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from mixture_screening.protocol import load_protocol
-from mixture_screening.store import read_json, write_json, write_npz
+from mixture_screening.store import read_json, read_record, write_json, write_npz
 
 
 def test_write_json_converts_numpy_and_sorts_keys(tmp_path):
@@ -32,6 +32,17 @@ def test_read_json_refuses_a_file_that_was_cut_short(tmp_path):
     cut.write_text('{"task": "random_s0_f0"')  # killed during the write
     assert read_json(cut) is None
     assert read_json(tmp_path / "gone.json") is None
+
+
+def test_a_record_counts_as_finished_only_with_its_arrays(tmp_path):
+    record, arrays = tmp_path / "a.json", tmp_path / "a.npz"
+    write_json(record, {"a": 1})
+    assert read_record(record, arrays) is None
+    write_npz(arrays, b=np.arange(2))
+    assert read_record(record, arrays) == {"a": 1}
+    record.write_text('{"a": 1')  # killed during the write
+    assert read_record(record, arrays) is None
+    assert read_record(tmp_path / "gone.json", arrays) is None
 
 
 def test_write_json_turns_non_finite_numbers_into_null_and_stays_strict(tmp_path):

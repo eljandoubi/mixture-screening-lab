@@ -89,3 +89,11 @@ def read_json(path: Path) -> dict | None:
         return json.loads(Path(path).read_text())
     except (FileNotFoundError, json.JSONDecodeError):
         return None
+
+
+def read_record(json_path: Path, npz_path: Path) -> dict | None:
+    """The record of a finished step, or None when either of its files is missing."""
+    record = read_json(json_path)
+    if record is None or not Path(npz_path).exists():
+        return None
+    return record

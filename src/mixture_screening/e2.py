@@ -22,7 +22,7 @@ from mixture_screening.features import (
 )
 from mixture_screening.metrics import spearman
 from mixture_screening.models import deepsets_inputs, scaled_labels
-from mixture_screening.store import read_json, write_json, write_npz
+from mixture_screening.store import read_record, write_json, write_npz
 
 
 @dataclass(frozen=True)
@@ -99,6 +99,14 @@ def seed_summaries(
     return np.array(means), np.array(spreads)
 
 
+def cached_base_fold(cache_dir: Path, fold: int) -> dict | None:
+    """The record of a finished base fold, or None when the fold has to run again."""
+    cache_dir = Path(cache_dir)
+    return read_record(
+        cache_dir / f"base_f{fold}.json", cache_dir / f"base_f{fold}.npz"
+    )
+
+
 def run_base_fold(
     table: Table,
     compounds: Compounds,
@@ -110,7 +118,7 @@ def run_base_fold(
     """Train without the held-out drugs and predict their rows; cached when done."""
     cache_dir = Path(cache_dir)
     finished = cache_dir / f"base_f{fold}.json"
-    cached = read_json(finished)
+    cached = cached_base_fold(cache_dir, fold)
     if cached is not None:
         return cached
     cache_dir.mkdir(parents=True, exist_ok=True)

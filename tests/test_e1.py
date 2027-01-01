@@ -88,6 +88,17 @@ def test_a_task_whose_record_was_cut_short_runs_again(tmp_path):
     assert again["info"] == first["info"]
 
 
+def test_a_task_whose_predictions_are_gone_runs_again(tmp_path):
+    table, compounds = toy_problem()
+    task = e1.Task("random", 0, 0)
+    e1.run_task(table, compounds, task, PROTOCOL, tmp_path)
+    assert e1.cached_task(tmp_path, task) is not None
+    (tmp_path / f"{task.name}.npz").unlink()
+    assert e1.cached_task(tmp_path, task) is None
+    e1.run_task(table, compounds, task, PROTOCOL, tmp_path)
+    assert (tmp_path / f"{task.name}.npz").exists()
+
+
 def test_test_labels_are_hidden_from_the_models(tmp_path, monkeypatch):
     table, compounds = toy_problem()
     task = e1.Task("random", 0, 2)

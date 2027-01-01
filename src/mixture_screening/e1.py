@@ -24,7 +24,7 @@ from mixture_screening.models import (
     mean_predictions,
 )
 from mixture_screening.splits import group_folds, inner_split, random_folds
-from mixture_screening.store import read_json, write_json, write_npz
+from mixture_screening.store import read_record, write_json, write_npz
 
 SPLITS = ("random", "drug", "system", "check")
 MODELS = ("global_mean", "drug_mean", "ridge", "hgb", "deepsets")
@@ -77,6 +77,12 @@ def _peak_memory_mb() -> float:
     return peak / (1024**2 if sys.platform == "darwin" else 1024)
 
 
+def cached_task(cache_dir: Path, task: Task) -> dict | None:
+    """The record of a finished task, or None when the task has to run again."""
+    cache_dir = Path(cache_dir)
+    return read_record(cache_dir / f"{task.name}.json", cache_dir / f"{task.name}.npz")
+
+
 def run_task(
     table: Table,
     compounds: Compounds,
@@ -87,7 +93,7 @@ def run_task(
     """Fit the models of one fold and cache their test predictions and settings."""
     cache_dir = Path(cache_dir)
     finished = cache_dir / f"{task.name}.json"
-    cached = read_json(finished)
+    cached = cached_task(cache_dir, task)
     if cached is not None:
         return cached
     cache_dir.mkdir(parents=True, exist_ok=True)
