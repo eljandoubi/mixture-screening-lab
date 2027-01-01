@@ -43,7 +43,8 @@ def main() -> None:
             ran += 1
             print(
                 f"fold {number}/{len(folds)} {time.perf_counter() - started:.0f} s "
-                f"epochs {record['epochs']} load {record['load_end']:.1f} "
+                f"epochs {record['epochs']} ranked {record['epochs_rank']} "
+                f"load {record['load_end']:.1f} "
                 f"peak {record['peak_rss_mb']:.0f} MB",
                 flush=True,
             )

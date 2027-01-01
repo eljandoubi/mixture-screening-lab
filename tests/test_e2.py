@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+import pytest
 from test_features import tiny_compounds, tiny_table
 from toy import E2_TOY_PROTOCOL as E2_PROTOCOL
 from toy import toy_problem
@@ -49,6 +50,38 @@ def test_correction_features_are_temperature_and_mean_solvent_descriptors():
     assert out.tolist() == [[300.0, 2.5, 5.0]]
 
 
+def test_epochs_are_chosen_by_rmse_and_by_ranking_inside_drugs_by_hand():
+    # Two drugs with labels 1 to 4 and 11 to 14. Epoch 1 predicts the level of
+    # each drug: squared errors 2.25, 0.25, 0.25, 2.25 so RMSE sqrt(1.25), and a
+    # constant prediction ranks nothing (rho 0). Epoch 2 ranks both drugs
+    # perfectly (rho 1) with levels shifted by 10 (RMSE 10).
+    y = np.array([1.0, 2, 3, 4, 11, 12, 13, 14])
+    drug = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+    level = np.array([2.5] * 4 + [12.5] * 4)
+    ranked = np.array([11.0, 12, 13, 14, 1, 2, 3, 4])
+    first = np.stack([level, ranked])
+    second = np.stack([ranked, level])
+    # Seed 0 (members 0 and 1) sees epochs in this order, seed 1 in the other.
+    predicted = np.stack([first, first, second, second], axis=1)
+    out = e2.choose_epochs(predicted, y, drug, per_seed=2)
+    assert out["rmse_epochs"].tolist() == [1, 2]
+    assert out["rank_epochs"].tolist() == [2, 1]
+    assert out["val_rmse"][:, 0].tolist() == pytest.approx([np.sqrt(1.25), 10.0])
+    assert out["val_rho"][:, 0].tolist() == pytest.approx([0.0, 1.0])
+    assert out["val_rho"][:, 1].tolist() == pytest.approx([1.0, 0.0])
+
+
+def test_seed_summaries_take_each_seed_at_its_own_epoch():
+    # Epoch 1: seed 0 members predict 1 and 3, seed 1 members 10 and 10.
+    # Epoch 2: seed 0 members predict 5 and 5, seed 1 members 20 and 30.
+    epoch1 = np.array([[1.0], [3.0], [10.0], [10.0]])
+    epoch2 = np.array([[5.0], [5.0], [20.0], [30.0]])
+    predicted = np.stack([epoch1, epoch2])
+    means, spreads = e2.seed_summaries(predicted, [1, 2], per_seed=2)
+    assert means.ravel().tolist() == [2.0, 25.0]
+    assert spreads.ravel().tolist() == [1.0, 5.0]  # spread with divisor n
+
+
 def test_a_base_fold_predicts_held_out_drugs_it_never_trained_on(tmp_path, monkeypatch):
     table, compounds = toy_problem(rows=360)
     seen = []
@@ -73,6 +106,10 @@ def test_a_base_fold_predicts_held_out_drugs_it_never_trained_on(tmp_path, monke
         assert np.isfinite(saved["mean"]).all() and (saved["std"] >= 0).all()
         assert saved["epochs"].shape == (2,)
         assert ((saved["epochs"] >= 1) & (saved["epochs"] <= 4)).all()
+        assert saved["mean_rank"].shape == (2, len(held))
+        assert np.isfinite(saved["std_rank"]).all()
+        assert ((saved["epochs_rank"] >= 1) & (saved["epochs_rank"] <= 4)).all()
+        assert saved["val_rho"].shape == (2,)
     assert json.loads((tmp_path / "base_f0.json").read_text())["fold"] == 0
     assert record["held_drugs"] == [1, 4]
 
@@ -98,6 +135,10 @@ def test_load_base_puts_the_folds_together_row_by_row(tmp_path):
     assert base.mean.shape == (2, len(table))
     assert np.isfinite(base.mean).all()
     assert sorted(base.fold_of_drug) == list(range(6))
+    ranked = e2.load_base(tmp_path, len(table), len(folds), rule="rank")
+    assert ranked.mean.shape == base.mean.shape
+    assert np.isfinite(ranked.std).all()
+    assert sorted(ranked.epochs) == sorted(base.epochs)
 
 
 def test_saved_base_predictions_read_back_to_float32_precision(tmp_path):

@@ -20,6 +20,7 @@ from mixture_screening.features import (
     fit_feature_space,
     mixture_weights,
 )
+from mixture_screening.metrics import spearman
 from mixture_screening.models import deepsets_inputs, scaled_labels
 from mixture_screening.store import write_json
 
@@ -61,6 +62,41 @@ def correction_features(table: Table, compounds: Compounds) -> np.ndarray:
     columns = [DESCRIPTORS.index("MolLogP"), DESCRIPTORS.index("TPSA")]
     descriptors = weights @ compounds.descriptor[:, columns].astype(np.float64)
     return np.column_stack([table.temperature, descriptors])
+
+
+def choose_epochs(
+    predicted: np.ndarray, y: np.ndarray, drug: np.ndarray, per_seed: int
+) -> dict:
+    """Per seed, the epoch of lowest RMSE and the epoch of best ranking inside drugs."""
+    n_epochs, members, n_rows = predicted.shape
+    n_seeds = members // per_seed
+    blocks = predicted.reshape(n_epochs, n_seeds, per_seed, n_rows).mean(axis=2)
+    rmse = np.sqrt(((blocks - y) ** 2).mean(axis=2))
+    drugs = np.unique(drug)
+    rho = np.zeros((n_epochs, n_seeds))
+    for epoch in range(n_epochs):
+        for seed in range(n_seeds):
+            rho[epoch, seed] = np.mean(
+                [spearman(y[drug == d], blocks[epoch, seed, drug == d]) for d in drugs]
+            )
+    return {
+        "rmse_epochs": rmse.argmin(axis=0) + 1,
+        "rank_epochs": rho.argmax(axis=0) + 1,
+        "val_rmse": rmse,
+        "val_rho": rho,
+    }
+
+
+def seed_summaries(
+    predicted: np.ndarray, epochs: list[int], per_seed: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Mean and spread of the members of each seed at the epoch chosen for it."""
+    means, spreads = [], []
+    for seed, epoch in enumerate(epochs):
+        members = predicted[epoch - 1, seed * per_seed : (seed + 1) * per_seed, :]
+        means.append(members.mean(axis=0))
+        spreads.append(members.std(axis=0))
+    return np.array(means), np.array(spreads)
 
 
 def run_base_fold(
@@ -114,28 +150,26 @@ def run_base_fold(
         watch={"val": inputs.data.take(val)},
         **common,
     )
-    predicted = history.predictions["val"] * std + mean
-    chosen, val_rmse = [], []
-    for seed in range(n_seeds):
-        block = predicted[:, seed * per_seed : (seed + 1) * per_seed, :].mean(axis=1)
-        errors = np.sqrt(((block - y[val]) ** 2).mean(axis=1))
-        chosen.append(int(errors.argmin()) + 1)
-        val_rmse.append(float(errors.min()))
+    picked = choose_epochs(
+        history.predictions["val"] * std + mean, y[val], table.drug[val], per_seed
+    )
+    chosen = picked["rmse_epochs"].tolist()
+    ranked = picked["rank_epochs"].tolist()
+    seeds = np.arange(n_seeds)
+    val_rmse = picked["val_rmse"][np.array(chosen) - 1, seeds]
+    val_rho = picked["val_rho"][np.array(ranked) - 1, seeds]
     target, mean, std = scaled_labels(y, train)
     history = train_ensemble(
         *tables,
         inputs.data.take(train),
         target,
-        epochs=max(chosen),
+        epochs=max(chosen + ranked),
         watch={"held": inputs.data.take(held_rows)},
         **common,
     )
     predicted = history.predictions["held"] * std + mean
-    means = np.empty((n_seeds, len(held_rows)))
-    spreads = np.empty((n_seeds, len(held_rows)))
-    for seed, epoch in enumerate(chosen):
-        members = predicted[epoch - 1, seed * per_seed : (seed + 1) * per_seed, :]
-        means[seed], spreads[seed] = members.mean(axis=0), members.std(axis=0)
+    means, spreads = seed_summaries(predicted, chosen, per_seed)
+    means_rank, spreads_rank = seed_summaries(predicted, ranked, per_seed)
     partial = cache_dir / f"base_f{fold}.partial.npz"
     np.savez_compressed(
         partial,
@@ -143,7 +177,11 @@ def run_base_fold(
         mean=means,
         std=spreads,
         epochs=np.array(chosen),
-        val_rmse=np.array(val_rmse),
+        val_rmse=val_rmse,
+        mean_rank=means_rank,
+        std_rank=spreads_rank,
+        epochs_rank=np.array(ranked),
+        val_rho=val_rho,
     )
     os.replace(partial, cache_dir / f"base_f{fold}.npz")
     write_json(
@@ -153,7 +191,9 @@ def run_base_fold(
             "held_drugs": [int(d) for d in held_drugs],
             "validation_drugs": [int(d) for d in chosen_val],
             "epochs": chosen,
-            "val_rmse": val_rmse,
+            "val_rmse": val_rmse.tolist(),
+            "epochs_rank": ranked,
+            "val_rho": val_rho.tolist(),
             "rows": {
                 "fit": len(fit),
                 "val": len(val),
@@ -170,8 +210,9 @@ def run_base_fold(
     return json.loads(finished.read_text())
 
 
-def load_base(cache_dir: Path, n_rows: int, n_folds: int) -> Base:
-    """Put the fold predictions together, aligned with the rows of the table."""
+def load_base(cache_dir: Path, n_rows: int, n_folds: int, rule: str = "rmse") -> Base:
+    """Fold predictions aligned with the table rows; rule is rmse or rank."""
+    suffix = "" if rule == "rmse" else "_rank"
     cache_dir = Path(cache_dir)
     mean = std = None
     fold_of_drug: dict[int, int] = {}
@@ -182,11 +223,11 @@ def load_base(cache_dir: Path, n_rows: int, n_folds: int) -> Base:
             if mean is None:
                 mean = np.full((saved["mean"].shape[0], n_rows), np.nan)
                 std = np.full_like(mean, np.nan)
-            mean[:, saved["rows"]] = saved["mean"]
-            std[:, saved["rows"]] = saved["std"]
+            mean[:, saved["rows"]] = saved[f"mean{suffix}"]
+            std[:, saved["rows"]] = saved[f"std{suffix}"]
         for drug in record["held_drugs"]:
             fold_of_drug[int(drug)] = fold
-        epochs[fold] = record["epochs"]
+        epochs[fold] = record[f"epochs{suffix}"]
     return Base(mean, std, fold_of_drug, epochs)
 
 
