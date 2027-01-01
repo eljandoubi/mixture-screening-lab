@@ -1,0 +1,17 @@
+{
+ "between_compositions": 0.1596274776388332,
+ "between_drugs": 0.7369900963646484,
+ "between_systems": 0.15125371325002332,
+ "fraction_between_compositions": 0.1463462920485383,
+ "fraction_between_drugs": 0.6756716918342305,
+ "fraction_between_systems": 0.13866923427053393,
+ "fraction_within_formulation": 0.03931278184669711,
+ "groups": {
+  "compositions": 3209,
+  "drug_solvent_systems": 665,
+  "drugs": 125,
+  "rows": 27166
+ },
+ "total": 1.0907517737852215,
+ "within_formulation": 0.04288048653171633
+}
