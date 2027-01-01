@@ -62,6 +62,17 @@ def test_correction_without_signal_is_the_mean_residual():
     assert slope.tolist() == [0.0, 0.0, 0.0]
 
 
+def test_the_fit_at_the_mean_feature_is_the_mean_residual():
+    # One feature with values 3 and 5 (mean 4), residuals 3 and 1 (mean 2):
+    # centered feature -1 and 1, slope = -2 / (2 + penalty 1) = -2 / 3, and
+    # intercept = 2 - 4 * (-2 / 3) = 14 / 3, which is not the mean residual.
+    z = np.array([[3.0], [5.0]])
+    intercept, slope = campaigns.fit_correction(z, np.array([3.0, 1.0]), penalty=1.0)
+    assert intercept == pytest.approx(14 / 3)
+    assert slope.tolist() == pytest.approx([-2 / 3])
+    assert intercept + z.mean(axis=0) @ slope == pytest.approx(2.0)
+
+
 def pool(n=8):
     """Eight candidates: the last feature column (0 or 1) adds 10 to the label."""
     mu = np.array([6.0, 5.0, 4.0, 3.0, 2.5, 2.9, 2.8, 2.7])
