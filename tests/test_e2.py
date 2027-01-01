@@ -6,7 +6,7 @@ from test_features import tiny_compounds, tiny_table
 from toy import E2_TOY_PROTOCOL as E2_PROTOCOL
 from toy import toy_problem
 
-from mixture_screening import e2
+from mixture_screening import e2, store
 from mixture_screening.data import Table
 from mixture_screening.features import DESCRIPTORS
 
@@ -168,3 +168,17 @@ def test_saved_base_predictions_read_back_to_float32_precision(tmp_path):
     assert again.epochs == base.epochs
     assert np.allclose(again.mean, base.mean, rtol=1e-6)
     assert np.allclose(again.std, base.std, rtol=1e-6, atol=1e-7)
+
+
+def test_the_base_predictions_reach_their_path_in_one_step(tmp_path, monkeypatch):
+    base = e2.Base(np.zeros((1, 2)), np.ones((1, 2)), {3: 0}, {0: [2]})
+    path = e2.save_base(tmp_path / "e2_base.npz", base)
+
+    def killed(source, target):
+        raise OSError("the run stopped during the move")
+
+    monkeypatch.setattr(store.os, "replace", killed)
+    with pytest.raises(OSError):
+        e2.save_base(path, e2.Base(np.ones((1, 2)), np.ones((1, 2)), {4: 1}, {1: [3]}))
+    assert e2.read_base(path).fold_of_drug == {3: 0}
+    assert [p.name for p in tmp_path.iterdir()] == ["e2_base.npz"]

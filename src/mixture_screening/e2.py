@@ -243,9 +243,7 @@ def save_base(path: Path, base: Base) -> Path:
     drugs = np.array(sorted(base.fold_of_drug))
     folds = np.array([base.fold_of_drug[d] for d in drugs])
     epochs = np.array([base.epochs[f] for f in sorted(base.epochs)])
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
+    return write_npz(
         path,
         mean=base.mean.astype(np.float32),
         std=base.std.astype(np.float32),
@@ -253,7 +251,6 @@ def save_base(path: Path, base: Base) -> Path:
         folds=folds,
         epochs=epochs,
     )
-    return path
 
 
 def read_base(path: Path) -> Base:
