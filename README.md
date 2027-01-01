@@ -413,7 +413,7 @@ Each claim below has its source, the form in which it is tested and what counts 
 4. Ranking on a new drug. The ranking is called usable if the median over drugs of the within-drug Spearman rho of the base ensemble is at least 0.5. The threshold is a choice.
 5. Surrogate-guided search saves measurements. For the greedy and the UCB strategy, at budgets 10, 20 and 40, the paired difference of the recall to the exact random recall $B/N$ with its interval over drugs. The strategy saves measurements at a budget if the interval lies above 0. The claim fails for a strategy if its interval contains 0 at budgets 20 and 40. The equivalent random budget says how many.
 
-Method references that are used but not tested: Morgan fingerprints (Rogers and Hahn 2010, abstract read), the Deep Sets form (Zaheer et al. 2017, abstract read: the main theorem characterizes permutation invariant functions), and early-recognition metrics. Truchon and Bayly (2007, abstract read) show that the enrichment factor "is not sensitive to ranking performance before and after the cutoff"; the recall after $B$ picks used here has the same limit, because it ignores the order of the picks. The bodies of Truchon and Bayly (2007) and of Wu et al. (2018, MoleculeNet) were not read.
+Method references that are used but not tested: Morgan fingerprints (Rogers and Hahn 2010, abstract read), the Deep Sets form (Zaheer et al. 2017, abstract read: the main theorem characterizes permutation invariant functions), and early-recognition metrics. Truchon and Bayly (2007, abstract read) show that the enrichment factor "is not sensitive to ranking performance before and after the cutoff"; the recall after $B$ picks used here has the same limit, because it ignores the order of the picks. The body of Truchon and Bayly (2007) was not read.
 
 ## Changes to the protocol
 
@@ -443,4 +443,3 @@ The code is under the Apache License 2.0 (`LICENSE`). The data belong to their a
 - Zaheer, Kottur, Ravanbakhsh, Poczos, Salakhutdinov and Smola (2017). Deep Sets. Advances in Neural Information Processing Systems 30.
 - Rogers and Hahn (2010). Extended-connectivity fingerprints. Journal of Chemical Information and Modeling 50:742.
 - Truchon and Bayly (2007). Evaluating virtual screening methods: good and bad metrics for the early recognition problem. Journal of Chemical Information and Modeling 47:488.
-- Wu et al. (2018). MoleculeNet: a benchmark for molecular machine learning. Chemical Science 9:513.
