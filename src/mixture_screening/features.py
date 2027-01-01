@@ -70,7 +70,8 @@ class FeatureSpace:
     keep_solvent_bits: np.ndarray
 
 
-def _used_solvents(table: Table, rows: np.ndarray) -> np.ndarray:
+def used_solvents(table: Table, rows: np.ndarray) -> np.ndarray:
+    """Ids of the solvents that have a positive fraction in the given rows."""
     solvent, fraction = table.solvent[rows], table.fraction[rows]
     return np.unique(solvent[(solvent != PAD) & (fraction > 0)])
 
@@ -80,7 +81,7 @@ def fit_feature_space(
 ) -> FeatureSpace:
     """Keep the bits set in at least min_support training compounds of each role."""
     drugs = compounds.position(np.unique(table.drug[rows]))
-    solvents = compounds.position(_used_solvents(table, rows))
+    solvents = compounds.position(used_solvents(table, rows))
 
     def keep(positions: np.ndarray) -> np.ndarray:
         return (compounds.fingerprint[positions] > 0).sum(axis=0) >= min_support
