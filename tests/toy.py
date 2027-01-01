@@ -30,3 +30,29 @@ def toy_problem(rows=400, seed=0):
         compounds=pd.DataFrame({"compound_id": np.arange(n_compounds)}),
     )
     return table, compounds
+
+
+TOY_PROTOCOL = {
+    "features": {"min_bit_support": 1},
+    "splits": {"n_folds": 3, "inner_fraction": 0.2, "seeds": [0]},
+    "bootstrap": {"replicates": 40, "level": 0.95, "seed": 1},
+    "models": {
+        "ridge_alphas": [1, 100],
+        "hgb": {
+            "learning_rate": 0.1,
+            "max_iter": 10,
+            "max_leaf_nodes": [4],
+            "l2_regularization": 1.0,
+            "min_samples_leaf": 5,
+        },
+        "deep_sets": {
+            "hidden": 8,
+            "embedding": 4,
+            "members": 2,
+            "max_epochs": 3,
+            "batch_size": 64,
+            "learning_rate": 0.01,
+            "weight_decays": [1e-5, 1e-3],
+        },
+    },
+}

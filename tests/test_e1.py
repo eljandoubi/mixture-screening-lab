@@ -2,34 +2,11 @@ import json
 
 import numpy as np
 import pytest
+from toy import TOY_PROTOCOL as PROTOCOL
 from toy import toy_problem
 
 from mixture_screening import e1
 from mixture_screening.data import system_keys
-
-PROTOCOL = {
-    "features": {"min_bit_support": 1},
-    "splits": {"n_folds": 3, "inner_fraction": 0.2},
-    "models": {
-        "ridge_alphas": [1, 100],
-        "hgb": {
-            "learning_rate": 0.1,
-            "max_iter": 10,
-            "max_leaf_nodes": [4],
-            "l2_regularization": 1.0,
-            "min_samples_leaf": 5,
-        },
-        "deep_sets": {
-            "hidden": 8,
-            "embedding": 4,
-            "members": 2,
-            "max_epochs": 3,
-            "batch_size": 64,
-            "learning_rate": 0.01,
-            "weight_decays": [1e-5, 1e-3],
-        },
-    },
-}
 
 
 def test_split_groups_follow_the_definition_of_each_split():

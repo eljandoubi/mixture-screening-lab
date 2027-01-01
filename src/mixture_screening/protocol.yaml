@@ -38,3 +38,9 @@ e2:
   weight_decay: 0.0001
   validation_fraction: 0.1
   min_candidates_factor: 2
+claims:
+  twin_share: 0.5
+  random_mae_limit: 0.13
+  holdout_mae: 0.33
+  holdout_tolerance: 0.15
+  usable_spearman: 0.5
