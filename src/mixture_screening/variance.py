@@ -8,7 +8,7 @@ PARTS = (
     "between_drugs",
     "between_systems",
     "between_compositions",
-    "within_formulation",
+    "within_mixture",
 )
 
 
@@ -48,7 +48,7 @@ def variance_parts(
         "between_compositions": float(
             (n_comp * (mean_comp - mean_system[system_of_comp]) ** 2).sum() / n
         ),
-        "within_formulation": float(((y - mean_comp[comp_index]) ** 2).mean()),
+        "within_mixture": float(((y - mean_comp[comp_index]) ** 2).mean()),
     }
     total = float(y.var())
     result = {"total": total, **parts}

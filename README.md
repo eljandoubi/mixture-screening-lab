@@ -27,7 +27,7 @@ In short: on a new drug the level of the label is hard to predict, and the order
 | between drugs | 0.676 |
 | between solvent systems of one drug | 0.139 |
 | between compositions of one drug and solvent system | 0.146 |
-| within a formulation (temperature, repeated entries) | 0.039 |
+| within a mixture (temperature, repeated entries) | 0.039 |
 
 [//]: # (/table:e0)
 
@@ -364,7 +364,7 @@ Hyper-parameters are chosen only inside the training part of a fold. An inner va
 
 ### E0: what can be predicted at all
 
-The variance of the label is split with the law of total variance into four parts, given as fractions of $\mathrm{Var}(y)$. The parts are: between drugs, between solvent systems of one drug, between compositions of one drug and solvent system, and within a formulation (temperature and repeated entries). A hand-made table with known parts checks the code in a test.
+The variance of the label is split with the law of total variance into four parts, given as fractions of $\mathrm{Var}(y)$. The parts are: between drugs, between solvent systems of one drug, between compositions of one drug and solvent system, and within a mixture (temperature and repeated entries). The mixture is the finest group, so the last part holds what changes with the temperature. A hand-made table with known parts checks the code in a test.
 
 ### E1: splits
 
@@ -397,7 +397,7 @@ Two diagnostics of the random split: the share of test rows that have a training
 
 - Duplicates: groups of rows with the same formulation key and different labels, the rows they touch, and the spread of the labels inside the groups.
 - Stereochemistry: pairs of drugs whose structures are the same once stereo marks are removed, and the rows they touch. The same count after removing counter-ions.
-- Noise floors: the pooled standard deviation inside duplicate groups, and the scatter of the points of one formulation around a quadratic curve in temperature (formulations with at least 5 temperatures). The share of the model error that each floor could explain is its variance divided by the MSE of the model.
+- Noise floors: the pooled standard deviation inside duplicate groups, and the scatter of the points of one mixture around a quadratic curve in temperature (mixtures with at least 5 temperatures). The share of the model error that each floor could explain is its variance divided by the MSE of the model.
 
 ### Compute
 

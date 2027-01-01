@@ -82,8 +82,8 @@ def table_e0(e0: dict) -> str:
             f"{e0['fraction_between_compositions']:.3f}",
         ],
         [
-            "within a formulation (temperature, repeated entries)",
-            f"{e0['fraction_within_formulation']:.3f}",
+            "within a mixture (temperature, repeated entries)",
+            f"{e0['fraction_within_mixture']:.3f}",
         ],
     ]
     return markdown(["Part of the label variance", "Share"], rows)

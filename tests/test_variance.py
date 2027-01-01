@@ -19,13 +19,13 @@ def test_parts_of_a_hand_made_table():
     # Between drugs: (6 * 3.5**2 + 2 * 10.5**2) / 8 = 294 / 8.
     # Between systems of a drug: (4 * 2**2 + 2 * 4**2 + 0) / 8 = 48 / 8.
     # Between compositions of a system: (2 * 2**2 + 2 * 2**2) / 8 = 16 / 8.
-    # Within a formulation: (2 + 2 + 2 + 0) / 8.
+    # Within a mixture: (2 + 2 + 2 + 0) / 8.
     parts = variance_parts(Y, DRUG, SYSTEM, COMPOSITION)
     assert parts["total"] == pytest.approx(45.5)
     assert parts["between_drugs"] == pytest.approx(36.75)
     assert parts["between_systems"] == pytest.approx(6.0)
     assert parts["between_compositions"] == pytest.approx(2.0)
-    assert parts["within_formulation"] == pytest.approx(0.75)
+    assert parts["within_mixture"] == pytest.approx(0.75)
     assert parts["fraction_between_drugs"] == pytest.approx(36.75 / 45.5)
 
 
@@ -42,7 +42,7 @@ def test_fractions_add_up_to_one_on_random_nested_data():
             "between_drugs",
             "between_systems",
             "between_compositions",
-            "within_formulation",
+            "within_mixture",
         )
     ]
     assert sum(fractions) == pytest.approx(1.0)
