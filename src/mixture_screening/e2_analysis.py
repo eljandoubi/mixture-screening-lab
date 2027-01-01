@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -157,6 +159,8 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
             float(np.median([r.spearman[s] for r in records]))
             for s in range(len(records[0].spearman))
         ],
+        "drugs": [r.drug for r in records],
+        "per_drug": rho.tolist(),
     }
     for budget in e2["budgets"]:
         used = [r for r in records if budget in r.budgets]
@@ -238,3 +242,37 @@ def e2_claims(summary: dict, settings: dict) -> dict:
             "fails": not any(late),
         }
     return claims
+
+
+def base_summary(cache_dir: Path, max_epochs: int) -> dict:
+    """Time, memory, load and the epochs chosen over the cached base folds."""
+    records = [
+        json.loads(p.read_text()) for p in sorted(Path(cache_dir).glob("base_f*.json"))
+    ]
+    epochs = np.array([e for r in records for e in r["epochs"]])
+    seconds = np.array([r["seconds"] for r in records])
+    loads = np.array([r["load_end"] for r in records])
+    return {
+        "folds": len(records),
+        "total_seconds": float(seconds.sum()),
+        "seconds_per_fold": {
+            "mean": float(seconds.mean()),
+            "max": float(seconds.max()),
+        },
+        "peak_rss_mb": max(r["peak_rss_mb"] for r in records),
+        "load_average": {
+            "min": float(loads.min()),
+            "mean": float(loads.mean()),
+            "max": float(loads.max()),
+        },
+        "epochs": {
+            "mean": float(epochs.mean()),
+            "min": int(epochs.min()),
+            "max": int(epochs.max()),
+            "at_cap": int((epochs == max_epochs).sum()),
+            "count": len(epochs),
+        },
+        "validation_rmse_mean": float(
+            np.mean([v for r in records for v in r["val_rmse"]])
+        ),
+    }

@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pytest
 from toy import E2_TOY_PROTOCOL, toy_problem
@@ -76,6 +78,8 @@ def test_ranking_trust_is_the_median_over_drugs_of_the_seed_mean_spearman():
     assert out["ranking"]["median"] == pytest.approx(0.675)
     assert out["ranking"]["share_at_least_threshold"] == 1.0
     assert out["ranking"]["per_seed_median"] == pytest.approx([0.6, 0.75])
+    assert out["ranking"]["drugs"] == [1, 2]
+    assert out["ranking"]["per_drug"] == pytest.approx([0.5, 0.85])
 
 
 def fake_summary(low, saves_at=(20, 40), median=0.6):
@@ -136,3 +140,34 @@ def test_campaigns_run_on_a_toy_base_and_keep_the_exact_baseline(tmp_path):
     assert "40" not in summary["budgets"]
     for strategy in STRATEGIES:
         assert strategy in summary["budgets"]["10"]["strategies"]
+
+
+def test_base_summary_reads_the_fold_records(tmp_path):
+    for fold, (epochs, seconds, load) in enumerate(
+        [([20, 40, 25], 30.0, 10.0), ([30, 40, 35], 50.0, 20.0)]
+    ):
+        (tmp_path / f"base_f{fold}.json").write_text(
+            json.dumps(
+                {
+                    "epochs": epochs,
+                    "val_rmse": [0.5, 0.6, 0.7],
+                    "seconds": seconds,
+                    "load_end": load,
+                    "peak_rss_mb": 400.0 + fold,
+                }
+            )
+        )
+    out = e2_analysis.base_summary(tmp_path, max_epochs=40)
+    assert out["folds"] == 2
+    assert out["total_seconds"] == 80.0
+    assert out["seconds_per_fold"] == {"mean": 40.0, "max": 50.0}
+    assert out["peak_rss_mb"] == 401.0
+    assert out["load_average"] == {"min": 10.0, "mean": 15.0, "max": 20.0}
+    assert out["epochs"] == {
+        "mean": 31.666666666666668,
+        "min": 20,
+        "max": 40,
+        "at_cap": 2,
+        "count": 6,
+    }
+    assert out["validation_rmse_mean"] == pytest.approx(0.6)
