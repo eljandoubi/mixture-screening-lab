@@ -18,8 +18,8 @@ PROTOCOL = {
 }
 
 
-def record(drug, n, budgets, seeds, exact, rho, epochs, temperature_rho):
-    """Every strategy gets the same [seeds, budgets, (best, hit, recall)] numbers."""
+def record(drug, n, budgets, seeds, exact, rho, epochs, temperature_rho, ucb=None):
+    """Numbers of one drug as [seeds, budgets, (best, hit, recall)] per strategy."""
     block = np.array(seeds, dtype=float)
     return DrugRecord(
         drug,
@@ -27,7 +27,7 @@ def record(drug, n, budgets, seeds, exact, rho, epochs, temperature_rho):
         2,
         tuple(budgets),
         np.array(rho),
-        {"greedy": block},
+        {"greedy": block, "ucb": block if ucb is None else np.array(ucb, dtype=float)},
         np.array(exact),
         np.array(epochs),
         temperature_rho,
@@ -36,6 +36,7 @@ def record(drug, n, budgets, seeds, exact, rho, epochs, temperature_rho):
 
 def hand_records():
     # Drug 1: 20 candidates, budgets 5 and 10. Drug 2: 12 candidates, budget 5.
+    # UCB recalls 0.2 below greedy for drug 1 and equal to it for drug 2.
     a = record(
         1,
         20,
@@ -45,6 +46,7 @@ def hand_records():
         [0.4, 0.6],
         [2, 4],
         0.3,
+        ucb=[[[0.8, 1, 0.2], [0.9, 1, 0.5]], [[0.9, 1, 0.4], [1.0, 1, 0.7]]],
     )
     b = record(
         2,
@@ -78,10 +80,16 @@ def test_summary_averages_seeds_then_drugs_and_pairs_with_the_exact_baseline():
     assert greedy["equivalent_budget"]["mean"] == pytest.approx(6.2)
     assert greedy["measurements_saved"]["mean"] == pytest.approx(1.2)
     assert greedy["recall"]["low"] <= greedy["recall"]["high"]
+    # UCB recall: drug 1 (0.2 + 0.4) / 2 = 0.3, drug 2 as greedy; the paired
+    # difference over the two drugs is (0.5 - 0.3 + 0) / 2 = 0.1.
+    assert five["strategies"]["ucb"]["recall"]["mean"] == pytest.approx(0.25)
+    assert five["greedy_minus_ucb"]["recall"]["mean"] == pytest.approx(0.1)
     ten = out["budgets"]["10"]
     assert ten["n_drugs"] == 1
     # Drug 1 only: recall at 10 is (0.6 + 0.8) / 2 = 0.7, equivalent budget 14.
     assert ten["strategies"]["greedy"]["recall"]["mean"] == pytest.approx(0.7)
+    # Drug 1 only: UCB (0.5 + 0.7) / 2 = 0.6, so greedy minus UCB is 0.1.
+    assert ten["greedy_minus_ucb"]["recall"]["mean"] == pytest.approx(0.1)
     assert ten["strategies"]["greedy"]["equivalent_budget"]["mean"] == pytest.approx(
         14.0
     )

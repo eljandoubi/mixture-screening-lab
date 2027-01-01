@@ -217,6 +217,7 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
             },
             "strategies": {},
         }
+        recall_of = {}
         for strategy in used[0].metrics:
             values = np.array(
                 [
@@ -224,6 +225,7 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
                     for r, p in zip(used, place, strict=True)
                 ]
             )
+            recall_of[strategy] = values[:, METRIC_NAMES.index("recall")]
             equal = np.array(
                 [
                     equivalent_budget(v, n)
@@ -242,6 +244,11 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
                 "equivalent_budget": _mean_interval(equal, counts, level),
                 "measurements_saved": _mean_interval(equal - budget, counts, level),
             }
+        block["greedy_minus_ucb"] = {
+            "recall": _mean_interval(
+                recall_of["greedy"] - recall_of["ucb"], counts, level
+            )
+        }
         out["budgets"][str(budget)] = block
     return out
 

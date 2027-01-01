@@ -191,8 +191,21 @@ Comparison with the published levels (claims 2 and 3):
 
 [//]: # (/table:e2_budgets)
 
+The two surrogate strategies against each other, paired over the same drugs and the same resamples:
+
+[//]: # (table:e2_greedy_ucb)
+
+| Budget | Drugs | Recall, greedy minus UCB |
+| --- | --- | --- |
+| 5 | 124 | +0.004 [-0.001, +0.009] |
+| 10 | 124 | -0.000 [-0.005, +0.005] |
+| 20 | 123 | +0.001 [-0.004, +0.006] |
+| 40 | 101 | +0.000 [-0.005, +0.005] |
+
+[//]: # (/table:e2_greedy_ucb)
+
 - Ranking (claim 4 holds). The median Spearman rho inside a drug is 0.755 over 124 drugs, and 0.742 of the drugs reach 0.5; the others form the left tail of the figure. The temperature alone gives a median of 0.404 and 0.347 of the drugs at 0.5, so the ensemble ranks on more than the trend with temperature. The ranking is better for drugs whose base models trained longer: the median is 0.677 for drugs whose base models trained 5 epochs or fewer on average, and 0.813 for the others.
-- Search (claim 5 holds for greedy and for UCB at all three budgets). With 20 measurements, greedy finds 0.639 of the top 10 percent of a drug where random picks find 0.146, and random picks would need 115.6 measurements on average to reach that recall. The paired difference is +0.493 [+0.461, +0.528]; it is +0.312 with 10 measurements and +0.606 with 40. UCB is indistinguishable from greedy: the spread of the ensemble adds nothing here.
+- Search (claim 5 holds for greedy and for UCB at all three budgets). With 20 measurements, greedy finds 0.639 of the top 10 percent of a drug where random picks find 0.146, and random picks would need 115.6 measurements on average to reach that recall. The paired difference is +0.493 [+0.461, +0.528]; it is +0.312 with 10 measurements and +0.606 with 40. Greedy and UCB stay within 0.004 of each other, and their paired difference contains 0 at every budget (+0.004 [-0.001, +0.009] with 5 measurements and +0.001 [-0.004, +0.006] with 20), so the spread of the ensemble changes nothing here.
 - Where the gain comes from. Picking the hottest candidates first reaches 0.383 with 20 measurements and 0.502 with 40. The online correction alone (no base model, a random first batch) reaches 0.498 and 0.705. Greedy with the base model only reaches 0.509 and 0.631. Greedy with both reaches 0.639 and 0.804: the prior from other drugs and the fit to the first measurements of the new drug add to each other, and a large part of the gain over random is the trend with temperature.
 - The simulated random picks sit slightly below the exact baseline at every budget (the largest gap is -0.011 with 20 measurements). The exact value is the expectation, tested against brute-force enumeration, and the simulation has only 3 draws per drug.
 

@@ -39,6 +39,7 @@ TABLES = (
     "e1_published",
     "e2_ranking",
     "e2_budgets",
+    "e2_greedy_ucb",
     "e2_rules",
     "e3_labels",
     "compute",
@@ -298,6 +299,19 @@ def table_e2_budgets(e2: dict) -> str:
         "Best value found",
         "Hit",
     ]
+    return markdown(header, rows)
+
+
+def table_e2_greedy_ucb(e2: dict) -> str:
+    rows = [
+        [
+            budget,
+            f"{e2['budgets'][budget]['n_drugs']}",
+            interval(e2["budgets"][budget]["greedy_minus_ucb"]["recall"], "mean"),
+        ]
+        for budget in sorted(e2["budgets"], key=int)
+    ]
+    header = ["Budget", "Drugs", "Recall, greedy minus UCB"]
     return markdown(header, rows)
 
 
@@ -667,6 +681,7 @@ def render_all(results: dict) -> dict[str, str]:
         "e1_published": table_e1_published(results["e1"], results["bench"]),
         "e2_ranking": table_e2_ranking(results["e2"]),
         "e2_budgets": table_e2_budgets(results["e2"]),
+        "e2_greedy_ucb": table_e2_greedy_ucb(results["e2"]),
         "e2_rules": table_e2_rules(
             results["e2"], results["e2_rank"], results["e2_base"]
         ),
