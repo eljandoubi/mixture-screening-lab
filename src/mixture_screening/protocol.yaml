@@ -38,6 +38,8 @@ e2:
   weight_decay: 0.0001
   validation_fraction: 0.1
   min_candidates_factor: 2
+  drugs_per_fold: 1
+  fold_seed: 0
 claims:
   twin_share: 0.5
   random_mae_limit: 0.13
