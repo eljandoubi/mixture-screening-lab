@@ -223,6 +223,14 @@ def table_e2_ranking(e2: dict) -> str:
             "median per seed",
             ", ".join(f"{v:.3f}" for v in r["per_seed_median"]),
         ],
+        [
+            "control: median Spearman rho inside a drug of the temperature alone",
+            interval(r["temperature"], "median", signed=False),
+        ],
+        [
+            f"control: share of drugs with rho at least {threshold}, temperature alone",
+            f"{r['temperature']['share_at_least_threshold']:.3f}",
+        ],
     ]
     return markdown(["Ranking of all candidates by the base ensemble", "Value"], rows)
 

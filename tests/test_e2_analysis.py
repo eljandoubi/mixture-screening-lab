@@ -1,11 +1,14 @@
 import json
 
 import numpy as np
+import pandas as pd
 import pytest
+from scipy import stats
 from toy import E2_TOY_PROTOCOL, toy_problem
 
 from mixture_screening import e2, e2_analysis
 from mixture_screening.campaigns import STRATEGIES
+from mixture_screening.data import formulation_keys, group_ids
 from mixture_screening.e2_analysis import DrugRecord
 
 PROTOCOL = {
@@ -15,7 +18,7 @@ PROTOCOL = {
 }
 
 
-def record(drug, n, budgets, seeds, exact, rho, epochs):
+def record(drug, n, budgets, seeds, exact, rho, epochs, temperature_rho):
     """Every strategy gets the same [seeds, budgets, (best, hit, recall)] numbers."""
     block = np.array(seeds, dtype=float)
     return DrugRecord(
@@ -27,6 +30,7 @@ def record(drug, n, budgets, seeds, exact, rho, epochs):
         {"greedy": block},
         np.array(exact),
         np.array(epochs),
+        temperature_rho,
     )
 
 
@@ -40,6 +44,7 @@ def hand_records():
         [[0.6, 0.7, 0.25], [0.7, 0.9, 0.5]],
         [0.4, 0.6],
         [2, 4],
+        0.3,
     )
     b = record(
         2,
@@ -49,6 +54,7 @@ def hand_records():
         [[0.5, 0.5, 0.125]],
         [0.8, 0.9],
         [30, 40],
+        0.7,
     )
     return [a, b]
 
@@ -95,6 +101,9 @@ def test_ranking_trust_is_the_median_over_drugs_of_the_seed_mean_spearman():
     assert epochs["median_rho_few"] == pytest.approx(0.5)
     assert epochs["median_rho_many"] == pytest.approx(0.85)
     assert epochs["spearman_epochs_rho"] == pytest.approx(1.0)
+    # Temperature alone: rho 0.3 and 0.7, median 0.5, one drug at or above 0.5.
+    assert out["ranking"]["temperature"]["median"] == pytest.approx(0.5)
+    assert out["ranking"]["temperature"]["share_at_least_threshold"] == 0.5
 
 
 def fake_summary(low, saves_at=(20, 40), median=0.6):
@@ -150,6 +159,19 @@ def test_campaigns_run_on_a_toy_base_and_keep_the_exact_baseline(tmp_path):
         expected = [b / r.n_candidates for b in r.budgets]
         assert r.exact[:, 2].tolist() == pytest.approx(expected)
         assert np.isfinite(r.spearman).all()
+    frame = pd.DataFrame(
+        {
+            "drug": table.drug,
+            "key": group_ids(formulation_keys(table)),
+            "y": table.y,
+            "t": table.temperature,
+        }
+    )
+    for r in records:
+        own = frame[frame.drug == r.drug].groupby("key")
+        own = own.agg(y=("y", "mean"), t=("t", "first"))
+        assert len(own) == r.n_candidates
+        assert r.temperature_rho == pytest.approx(stats.spearmanr(own.y, own.t)[0])
     summary = e2_analysis.summarize_campaigns(records, E2_TOY_PROTOCOL)
     assert summary["budgets"]["5"]["n_drugs"] == 6
     assert "40" not in summary["budgets"]

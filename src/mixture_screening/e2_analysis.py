@@ -40,6 +40,7 @@ class DrugRecord:
     metrics: dict[str, np.ndarray]
     exact: np.ndarray
     epochs: np.ndarray
+    temperature_rho: float
 
 
 def fold_statistics(
@@ -113,8 +114,17 @@ def drug_record(
         [spearman(label, base.mean[s, representative]) for s in range(n_seeds)]
     )
     epochs = np.array(base.epochs[base.fold_of_drug[drug]])
+    temperature_rho = spearman(label, table.temperature[representative])
     return DrugRecord(
-        int(drug), n, int(top.sum()), budgets, rho, metrics, exact, epochs
+        int(drug),
+        n,
+        int(top.sum()),
+        budgets,
+        rho,
+        metrics,
+        exact,
+        epochs,
+        temperature_rho,
     )
 
 
@@ -165,13 +175,17 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
     level = boot["level"]
     out: dict = {"drugs": len(records), "budgets": {}}
     rho = np.array([r.spearman.mean() for r in records])
+    by_temperature = np.array([r.temperature_rho for r in records])
+    threshold = protocol["claims"]["usable_spearman"]
     counts = resample_counts(len(records), boot["replicates"], boot["seed"])
     out["ranking"] = {
         **_median_interval(rho, counts, level),
         "mean": float(rho.mean()),
-        "share_at_least_threshold": float(
-            (rho >= protocol["claims"]["usable_spearman"]).mean()
-        ),
+        "share_at_least_threshold": float((rho >= threshold).mean()),
+        "temperature": {
+            **_median_interval(by_temperature, counts, level),
+            "share_at_least_threshold": float((by_temperature >= threshold).mean()),
+        },
         "per_seed_median": [
             float(np.median([r.spearman[s] for r in records]))
             for s in range(len(records[0].spearman))

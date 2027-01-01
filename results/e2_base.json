@@ -1,0 +1,30 @@
+{
+ "epochs": {
+  "at_cap": 18,
+  "count": 372,
+  "max": 40,
+  "mean": 11.475806451612904,
+  "min": 1
+ },
+ "epochs_rank": {
+  "at_cap": 58,
+  "count": 372,
+  "max": 40,
+  "mean": 27.438172043010752,
+  "min": 5
+ },
+ "folds": 124,
+ "load_average": {
+  "max": 31.93701171875,
+  "mean": 10.031876102570564,
+  "min": 5.677734375
+ },
+ "peak_rss_mb": 540.6875,
+ "seconds_per_fold": {
+  "max": 30.615124292002292,
+  "mean": 19.597917504379556
+ },
+ "total_seconds": 2430.141770543065,
+ "validation_rho_mean": 0.7665016489322977,
+ "validation_rmse_mean": 0.8982760725226999
+}

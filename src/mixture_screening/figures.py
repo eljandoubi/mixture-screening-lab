@@ -83,6 +83,12 @@ def figure_ranking(e2: dict, path: Path) -> Path:
     ax.hist(rho, bins=np.linspace(-1, 1, 25), color="#4c72b0")
     ax.axvline(e2["ranking"]["median"], color="black", label="median")
     ax.axvline(
+        e2["ranking"]["temperature"]["median"],
+        color="black",
+        linestyle=":",
+        label="median, temperature alone",
+    )
+    ax.axvline(
         e2["claims"]["ranking_usable"]["threshold"],
         color="black",
         linestyle="--",
