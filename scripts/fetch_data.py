@@ -38,6 +38,14 @@ OPTIONAL = {
 }
 
 
+def check_size(path: Path, size: int) -> Path:
+    """Raise unless the file has the size pinned next to its hash."""
+    found = path.stat().st_size
+    if found != size:
+        raise ValueError(f"{path.name}: {found} bytes, not the pinned {size}")
+    return path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", default="data", type=Path)
@@ -51,9 +59,7 @@ def main() -> None:
     if args.with_fold:
         wanted.update(OPTIONAL)
     for name, (url, sha256, size) in wanted.items():
-        path = ensure_file(url, args.data_dir / name, sha256)
-        assert path.stat().st_size == size, f"{name}: unexpected size"
-        print(path)
+        print(check_size(ensure_file(url, args.data_dir / name, sha256), size))
 
 
 if __name__ == "__main__":

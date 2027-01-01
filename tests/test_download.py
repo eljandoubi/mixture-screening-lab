@@ -68,12 +68,26 @@ def test_a_transfer_that_breaks_leaves_no_file(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_fetch_script_pins_every_url_to_the_commit_and_every_file_to_a_hash():
+def fetch_script():
     path = Path(__file__).resolve().parents[1] / "scripts" / "fetch_data.py"
     spec = importlib.util.spec_from_file_location("fetch_data", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_fetch_script_pins_every_url_to_the_commit_and_every_file_to_a_hash():
+    module = fetch_script()
     for name, (url, sha, size) in {**module.FILES, **module.OPTIONAL}.items():
         assert module.COMMIT in url, name
         assert len(sha) == 64 and set(sha) <= set("0123456789abcdef"), name
         assert size > 0
+
+
+def test_fetch_script_refuses_a_file_of_another_size(tmp_path):
+    module = fetch_script()
+    path = tmp_path / "abc.txt"
+    path.write_bytes(b"abc")
+    assert module.check_size(path, 3) == path
+    with pytest.raises(ValueError, match="not the pinned"):
+        module.check_size(path, 4)
