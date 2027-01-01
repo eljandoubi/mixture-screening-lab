@@ -1,0 +1,18 @@
+{
+ "disjoint_and_complete": true,
+ "hgb": {
+  "chosen": {
+   "iterations": 150,
+   "max_leaf_nodes": 63,
+   "val_rmse": 0.11228453793837245
+  },
+  "mae": 0.07579300930210735,
+  "rmse": 0.11159726884383972
+ },
+ "nearest_temperature_mae": 0.08227160790105224,
+ "rows": 27166,
+ "test": 5434,
+ "test_rows_with_training_twin": 0.9968715495031284,
+ "train": 19015,
+ "val": 2717
+}

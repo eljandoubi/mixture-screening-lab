@@ -1,0 +1,79 @@
+{
+ "drugs": 125,
+ "duplicates": {
+  "not_repaired": {
+   "distinct_formulations": 27137,
+   "extra_rows": 29,
+   "groups": 19,
+   "groups_with_different_labels": 10,
+   "largest_label_range": 2.5717,
+   "pooled_sd": 0.9290616170501621,
+   "rows": 27166,
+   "rows_in_groups": 48
+  },
+  "repaired": {
+   "distinct_formulations": 27157,
+   "extra_rows": 9,
+   "groups": 9,
+   "groups_with_different_labels": 0,
+   "largest_label_range": 0.0,
+   "pooled_sd": 0.0,
+   "rows": 27166,
+   "rows_in_groups": 18
+  }
+ },
+ "noise": {
+  "floor_variance": {
+   "duplicate": 0.0,
+   "quadratic": 0.0003056557006984391
+  },
+  "quadratic": {
+   "mixtures": 3106,
+   "rows": 26998,
+   "sd": 0.017483011774246424,
+   "variance": 0.0003056557006984391
+  },
+  "shares": {
+   "drug": {
+    "duplicate": 0.0,
+    "model": "hgb",
+    "mse": 0.8366755520452148,
+    "quadratic": 0.00036532165897674177
+   },
+   "random": {
+    "duplicate": 0.0,
+    "model": "hgb",
+    "mse": 0.011064887808807893,
+    "quadratic": 0.02762393130232468
+   }
+  }
+ },
+ "stereo": {
+  "flat": {
+   "drug_split_leak": {
+    "mean": 0.0,
+    "sd": 0.0
+   },
+   "drugs": 0,
+   "drugs_with_counter_ions": 18,
+   "drugs_with_stereo_marks": 0,
+   "groups": 0,
+   "members": [],
+   "pairs": 0,
+   "rows": 0
+  },
+  "parent": {
+   "drug_split_leak": {
+    "mean": 0.0,
+    "sd": 0.0
+   },
+   "drugs": 0,
+   "drugs_with_counter_ions": 18,
+   "drugs_with_stereo_marks": 0,
+   "groups": 0,
+   "members": [],
+   "pairs": 0,
+   "rows": 0
+  }
+ }
+}
