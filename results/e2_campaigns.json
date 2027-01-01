@@ -1145,6 +1145,12 @@
    }
   }
  },
+ "candidates": {
+  "max": 684,
+  "median": 189.0,
+  "min": 30,
+  "top_median": 19.0
+ },
  "claims": {
   "ranking_usable": {
    "high": 0.8050263343727018,

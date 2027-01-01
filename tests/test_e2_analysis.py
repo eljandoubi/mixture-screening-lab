@@ -87,6 +87,17 @@ def test_summary_averages_seeds_then_drugs_and_pairs_with_the_exact_baseline():
     )
 
 
+def test_candidate_counts_are_taken_over_the_drugs():
+    out = e2_analysis.summarize_campaigns(hand_records(), PROTOCOL)
+    # 20 and 12 candidates with 2 in the top set each.
+    assert out["candidates"] == {
+        "min": 12,
+        "median": 16.0,
+        "max": 20,
+        "top_median": 2.0,
+    }
+
+
 def test_ranking_trust_is_the_median_over_drugs_of_the_seed_mean_spearman():
     out = e2_analysis.summarize_campaigns(hand_records(), PROTOCOL)
     # Seed means 0.5 and 0.85: median 0.675; one of the two drugs reaches 0.5.

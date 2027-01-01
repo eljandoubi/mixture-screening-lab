@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from mixture_screening import report
@@ -56,13 +58,25 @@ def test_headline_repeats_the_numbers_of_the_result_files(results):
     assert f"{shift['high']:+.3f}]" in bullets[0]
     assert f"{e2['ranking']['median']:.3f}" in bullets[1]
     assert f"{e2['drugs']} drugs" in bullets[1]
-    budget = list(e2["budgets"])[-2]
+    assert f"of {e2['ranking']['temperature']['median']:.3f}." in bullets[1]
+    budget = sorted(e2["budgets"], key=int)[-2]
     at_budget = e2["budgets"][budget]
     greedy = at_budget["strategies"]["greedy"]
     assert f"With {budget} measurements" in bullets[2]
     assert f"{greedy['paired']['recall']['mean']:+.3f}" in bullets[2]
-    assert f"{greedy['equivalent_budget']['mean']:.1f} random" in bullets[2]
+    assert f"with {greedy['equivalent_budget']['mean']:.1f} measurements" in bullets[2]
     assert f"({at_budget['n_drugs']} drugs)" in bullets[2]
+
+
+def test_budgets_are_listed_in_numeric_order_whatever_the_key_order(results):
+    reread = json.loads(json.dumps(results, sort_keys=True))
+    assert list(reread["e2"]["budgets"]) != sorted(reread["e2"]["budgets"], key=int)
+    tables, original = report.render_all(reread), report.render_all(results)
+    assert tables["headline"] == original["headline"]
+    assert tables["e2_budgets"] == original["e2_budgets"]
+    first_column = [row.split(" | ")[0] for row in table_rows(tables["e2_budgets"])]
+    numbers = [int(cell.strip("| ")) for cell in first_column]
+    assert numbers == sorted(numbers)
 
 
 def test_rows_of_the_tables_match_the_design(results):

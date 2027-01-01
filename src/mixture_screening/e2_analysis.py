@@ -174,6 +174,13 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
     e2, boot = protocol["e2"], protocol["bootstrap"]
     level = boot["level"]
     out: dict = {"drugs": len(records), "budgets": {}}
+    sizes = np.array([r.n_candidates for r in records])
+    out["candidates"] = {
+        "min": int(sizes.min()),
+        "median": float(np.median(sizes)),
+        "max": int(sizes.max()),
+        "top_median": float(np.median([r.n_top for r in records])),
+    }
     rho = np.array([r.spearman.mean() for r in records])
     by_temperature = np.array([r.temperature_rho for r in records])
     threshold = protocol["claims"]["usable_spearman"]

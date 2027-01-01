@@ -211,8 +211,17 @@ def table_e1_published(e1: dict, bench: dict) -> str:
 def table_e2_ranking(e2: dict) -> str:
     r = e2["ranking"]
     threshold = e2["claims"]["ranking_usable"]["threshold"]
+    c = e2["candidates"]
     rows = [
         ["drugs", str(e2["drugs"])],
+        [
+            "candidates per drug: minimum, median, maximum",
+            f"{c['min']}, {c['median']:.0f}, {c['max']}",
+        ],
+        [
+            "candidates in the top 10 percent of a drug: median",
+            f"{c['top_median']:.0f}",
+        ],
         ["median Spearman rho inside a drug", interval(r, "median", signed=False)],
         ["mean Spearman rho inside a drug", f"{r['mean']:.3f}"],
         [
@@ -237,7 +246,8 @@ def table_e2_ranking(e2: dict) -> str:
 
 def table_e2_budgets(e2: dict) -> str:
     rows = []
-    for budget, block in e2["budgets"].items():
+    for budget in sorted(e2["budgets"], key=int):
+        block = e2["budgets"][budget]
         exact = block["random_exact"]
         rows.append(
             [
@@ -595,26 +605,27 @@ def headline(e1: dict, e2: dict) -> str:
         "- Inside a drug that the model has not seen, the ensemble ranks the "
         f"formulations of that drug with a median Spearman rho of "
         f"{ranking['median']:.3f} (95 percent interval {_range(ranking)}, "
-        f"{e2['drugs']} drugs)."
+        f"{e2['drugs']} drugs); ranking by the temperature alone gives a median "
+        f"of {ranking['temperature']['median']:.3f}."
     )
-    budgets = list(e2["budgets"])
+    budgets = sorted(e2["budgets"], key=int)
     budget = budgets[-2] if len(budgets) > 1 else budgets[-1]
     at_budget = e2["budgets"][budget]
     random_recall = at_budget["random_exact"]["recall"]["mean"]
     found = []
-    for strategy in ("greedy", "ucb"):
+    for strategy, name in (("greedy", "Greedy"), ("ucb", "UCB")):
         entry = at_budget["strategies"][strategy]
         paired = entry["paired"]["recall"]
         found.append(
-            f"{STRATEGY_NAMES[strategy]} {entry['recall']['mean']:.3f} "
-            f"(difference to random {paired['mean']:+.3f}, 95 percent interval "
-            f"{_range(paired, signed=True)}; equal to "
-            f"{entry['equivalent_budget']['mean']:.1f} random measurements)"
+            f"{name} picks find {entry['recall']['mean']:.3f} (difference "
+            f"{paired['mean']:+.3f}, 95 percent interval "
+            f"{_range(paired, signed=True)}), the share that random picks reach "
+            f"with {entry['equivalent_budget']['mean']:.1f} measurements."
         )
     third = (
-        f"- With {budget} measurements on a new drug, the share of its top 10 "
-        f"percent of formulations that is found is {random_recall:.3f} for random "
-        f"picks (exact) and {'; '.join(found)} ({at_budget['n_drugs']} drugs)."
+        f"- With {budget} measurements on a new drug ({at_budget['n_drugs']} "
+        f"drugs), random picks find {random_recall:.3f} of its top 10 percent of "
+        f"formulations on average (exact). {' '.join(found)}"
     )
     return "\n".join([first, second, third])
 
