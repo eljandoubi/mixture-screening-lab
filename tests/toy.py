@@ -61,6 +61,7 @@ E2_TOY_PROTOCOL = {
     **TOY_PROTOCOL,
     "data": {"min_measurements": 30},
     "claims": {"usable_spearman": 0.5},
+    "noise": {"min_temperatures": 5},
     "e2": {
         "seeds": [0, 1],
         "weight_decay": 1e-4,

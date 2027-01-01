@@ -46,3 +46,5 @@ claims:
   holdout_mae: 0.33
   holdout_tolerance: 0.15
   usable_spearman: 0.5
+noise:
+  min_temperatures: 5
