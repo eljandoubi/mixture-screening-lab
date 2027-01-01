@@ -39,6 +39,7 @@ class DrugRecord:
     spearman: np.ndarray
     metrics: dict[str, np.ndarray]
     exact: np.ndarray
+    epochs: np.ndarray
 
 
 def fold_statistics(
@@ -111,7 +112,10 @@ def drug_record(
     rho = np.array(
         [spearman(label, base.mean[s, representative]) for s in range(n_seeds)]
     )
-    return DrugRecord(int(drug), n, int(top.sum()), budgets, rho, metrics, exact)
+    epochs = np.array(base.epochs[base.fold_of_drug[drug]])
+    return DrugRecord(
+        int(drug), n, int(top.sum()), budgets, rho, metrics, exact, epochs
+    )
 
 
 def run_campaigns(
@@ -142,6 +146,19 @@ def _median_interval(values: np.ndarray, counts: np.ndarray, level: float) -> di
     return {"median": float(replicates[0]), "low": low, "high": high}
 
 
+def _by_epochs(records: list[DrugRecord], rho: np.ndarray) -> dict:
+    """Median rho of the drugs whose base models trained for few and for many epochs."""
+    epochs = np.array([r.epochs.mean() for r in records])
+    cut = np.median(epochs)
+    few, many = epochs <= cut, epochs > cut
+    return {
+        "median_epochs": float(cut),
+        "median_rho_few": float(np.median(rho[few])),
+        "median_rho_many": float(np.median(rho[many])) if many.any() else None,
+        "spearman_epochs_rho": spearman(epochs, rho),
+    }
+
+
 def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
     """Means over drugs with intervals, paired differences to the exact baseline."""
     e2, boot = protocol["e2"], protocol["bootstrap"]
@@ -161,6 +178,7 @@ def summarize_campaigns(records: list[DrugRecord], protocol: dict) -> dict:
         ],
         "drugs": [r.drug for r in records],
         "per_drug": rho.tolist(),
+        "by_epochs": _by_epochs(records, rho),
     }
     for budget in e2["budgets"]:
         used = [r for r in records if budget in r.budgets]
@@ -244,12 +262,23 @@ def e2_claims(summary: dict, settings: dict) -> dict:
     return claims
 
 
+def _epoch_stats(values: np.ndarray, cap: int) -> dict:
+    return {
+        "mean": float(values.mean()),
+        "min": int(values.min()),
+        "max": int(values.max()),
+        "at_cap": int((values == cap).sum()),
+        "count": len(values),
+    }
+
+
 def base_summary(cache_dir: Path, max_epochs: int) -> dict:
     """Time, memory, load and the epochs chosen over the cached base folds."""
     records = [
         json.loads(p.read_text()) for p in sorted(Path(cache_dir).glob("base_f*.json"))
     ]
     epochs = np.array([e for r in records for e in r["epochs"]])
+    ranked = np.array([e for r in records for e in r["epochs_rank"]])
     seconds = np.array([r["seconds"] for r in records])
     loads = np.array([r["load_end"] for r in records])
     return {
@@ -265,15 +294,13 @@ def base_summary(cache_dir: Path, max_epochs: int) -> dict:
             "mean": float(loads.mean()),
             "max": float(loads.max()),
         },
-        "epochs": {
-            "mean": float(epochs.mean()),
-            "min": int(epochs.min()),
-            "max": int(epochs.max()),
-            "at_cap": int((epochs == max_epochs).sum()),
-            "count": len(epochs),
-        },
+        "epochs": _epoch_stats(epochs, max_epochs),
+        "epochs_rank": _epoch_stats(ranked, max_epochs),
         "validation_rmse_mean": float(
             np.mean([v for r in records for v in r["val_rmse"]])
+        ),
+        "validation_rho_mean": float(
+            np.mean([v for r in records for v in r["val_rho"]])
         ),
     }
 

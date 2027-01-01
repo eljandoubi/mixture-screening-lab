@@ -24,6 +24,9 @@ def results(tmp_path_factory):
     base = e2.load_base(base_cache, len(table), len(folds))
     records = e2_analysis.run_campaigns(table, compounds, base, protocol)
     summary = e2_analysis.e2_results(records, protocol)
+    ranked = e2.load_base(base_cache, len(table), len(folds), rule="rank")
+    records = e2_analysis.run_campaigns(table, compounds, ranked, protocol)
+    summary_rank = e2_analysis.e2_results(records, protocol)
     frame = pd.DataFrame({"compound_id": np.arange(10), "smiles": ["CCO"] * 10})
     labels = e3.e3_labels(table, frame, e3.duplicate_summary(table), metrics, protocol)
     rng = np.random.default_rng(0)
@@ -41,6 +44,7 @@ def results(tmp_path_factory):
         "e0": variance,
         "e1": metrics,
         "e2": summary,
+        "e2_rank": summary_rank,
         "e3": labels,
         "e2_base": e2_analysis.base_summary(base_cache, 4),
         "bench": published.published_fold_check(table, compounds, parts, protocol),

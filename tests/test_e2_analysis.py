@@ -15,11 +15,18 @@ PROTOCOL = {
 }
 
 
-def record(drug, n, budgets, seeds, exact, rho):
+def record(drug, n, budgets, seeds, exact, rho, epochs):
     """Every strategy gets the same [seeds, budgets, (best, hit, recall)] numbers."""
     block = np.array(seeds, dtype=float)
     return DrugRecord(
-        drug, n, 2, tuple(budgets), np.array(rho), {"greedy": block}, np.array(exact)
+        drug,
+        n,
+        2,
+        tuple(budgets),
+        np.array(rho),
+        {"greedy": block},
+        np.array(exact),
+        np.array(epochs),
     )
 
 
@@ -32,6 +39,7 @@ def hand_records():
         [[[0.8, 1, 0.4], [0.9, 1, 0.6]], [[0.9, 1, 0.6], [1.0, 1, 0.8]]],
         [[0.6, 0.7, 0.25], [0.7, 0.9, 0.5]],
         [0.4, 0.6],
+        [2, 4],
     )
     b = record(
         2,
@@ -40,6 +48,7 @@ def hand_records():
         [[[0.5, 0, 0.1]], [[0.7, 1, 0.3]]],
         [[0.5, 0.5, 0.125]],
         [0.8, 0.9],
+        [30, 40],
     )
     return [a, b]
 
@@ -80,6 +89,12 @@ def test_ranking_trust_is_the_median_over_drugs_of_the_seed_mean_spearman():
     assert out["ranking"]["per_seed_median"] == pytest.approx([0.6, 0.75])
     assert out["ranking"]["drugs"] == [1, 2]
     assert out["ranking"]["per_drug"] == pytest.approx([0.5, 0.85])
+    # Mean epochs 3 and 35: the median is 19, so one drug is in each half.
+    epochs = out["ranking"]["by_epochs"]
+    assert epochs["median_epochs"] == 19.0
+    assert epochs["median_rho_few"] == pytest.approx(0.5)
+    assert epochs["median_rho_many"] == pytest.approx(0.85)
+    assert epochs["spearman_epochs_rho"] == pytest.approx(1.0)
 
 
 def fake_summary(low, saves_at=(20, 40), median=0.6):
@@ -150,6 +165,8 @@ def test_base_summary_reads_the_fold_records(tmp_path):
             json.dumps(
                 {
                     "epochs": epochs,
+                    "epochs_rank": [e + 1 for e in epochs],
+                    "val_rho": [0.2, 0.3, 0.4],
                     "val_rmse": [0.5, 0.6, 0.7],
                     "seconds": seconds,
                     "load_end": load,
@@ -171,3 +188,6 @@ def test_base_summary_reads_the_fold_records(tmp_path):
         "count": 6,
     }
     assert out["validation_rmse_mean"] == pytest.approx(0.6)
+    assert out["validation_rho_mean"] == pytest.approx(0.3)
+    assert out["epochs_rank"]["mean"] == pytest.approx(196 / 6)
+    assert out["epochs_rank"]["max"] == 41

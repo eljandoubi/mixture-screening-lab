@@ -48,6 +48,9 @@ def test_rows_of_the_tables_match_the_design(results):
     assert len(table_rows(tables["e1_shift"])) == 3
     assert len(table_rows(tables["e1_pairs"])) == 6
     assert len(table_rows(tables["claims"])) == 6
+    rules, strategies = tables["e2_rules"].split("\n\n")
+    assert len(table_rows(rules)) == 2
+    assert len(table_rows(strategies)) == 4  # two rules times two strategies
     budgets = results["e2"]["budgets"]
     assert len(table_rows(tables["e2_budgets"])) == len(budgets) * 7
     assert len(table_rows(tables["chosen"])) == 5  # four splits and the E2 base

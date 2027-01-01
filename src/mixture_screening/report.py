@@ -38,6 +38,7 @@ TABLES = (
     "e1_published",
     "e2_ranking",
     "e2_budgets",
+    "e2_rules",
     "e3_labels",
     "compute",
     "chosen",
@@ -55,6 +56,8 @@ def markdown(header: list[str], rows: list[list[str]]) -> str:
 
 
 def pm(entry: dict, digits: int = 3) -> str:
+    if entry["mean"] is None:
+        return "none"
     return f"{entry['mean']:.{digits}f} ± {entry['sd']:.{digits}f}"
 
 
@@ -268,6 +271,55 @@ def table_e2_budgets(e2: dict) -> str:
     return markdown(header, rows)
 
 
+def table_e2_rules(e2: dict, e2_rank: dict, e2_base: dict) -> str:
+    rules = [
+        ("RMSE on validation drugs (protocol)", e2, e2_base["epochs"]),
+        (
+            "ranking inside validation drugs (exploratory)",
+            e2_rank,
+            e2_base["epochs_rank"],
+        ),
+    ]
+    threshold = e2["claims"]["ranking_usable"]["threshold"]
+    rows = []
+    for name, result, epochs in rules:
+        r = result["ranking"]
+        rows.append(
+            [
+                name,
+                f"{epochs['mean']:.1f}",
+                interval(r, "median", signed=False),
+                f"{r['share_at_least_threshold']:.3f}",
+            ]
+        )
+    head = markdown(
+        [
+            "Epochs chosen by",
+            "Mean epochs",
+            "Median Spearman rho inside a drug",
+            f"Share of drugs with rho at least {threshold}",
+        ],
+        rows,
+    )
+    rows = []
+    for name, result, _ in rules:
+        for strategy in ("greedy", "ucb"):
+            cells = [name, STRATEGY_NAMES[strategy]]
+            for budget in ("10", "20", "40"):
+                block = result["budgets"].get(budget)
+                if block is None:
+                    cells.append("not evaluated")
+                    continue
+                paired = block["strategies"][strategy]["paired"]["recall"]
+                cells.append(interval(paired, "mean"))
+            rows.append(cells)
+    tail = markdown(
+        ["Epochs chosen by", "Strategy", "Recall minus random, B=10", "B=20", "B=40"],
+        rows,
+    )
+    return head + "\n\n" + tail
+
+
 def table_e3_labels(e3: dict) -> str:
     fixed, raw = e3["duplicates"]["repaired"], e3["duplicates"]["not_repaired"]
     noise = e3["noise"]
@@ -287,6 +339,14 @@ def table_e3_labels(e3: dict) -> str:
             f"{fixed['pooled_sd']:.3f}",
         ],
     ]
+    s = e3["stereo"]["flat"]
+    rows.append(
+        [
+            "drugs with stereo marks in the structure, and drugs with counter-ions",
+            f"{s['drugs_with_stereo_marks']} and {s['drugs_with_counter_ions']}"
+            f" of {e3['drugs']}",
+        ]
+    )
     for name, label in (
         ("flat", "stereo marks removed"),
         ("parent", "stereo marks and counter-ions removed"),
@@ -504,6 +564,7 @@ def load_results(results_dir: Path) -> dict:
         "e3": "e3_labels.json",
         "bench": "benchmark_fold.json",
         "e2_base": "e2_base.json",
+        "e2_rank": "e2_campaigns_rank.json",
     }
     return {
         k: json.loads((Path(results_dir) / v).read_text()) for k, v in names.items()
@@ -520,6 +581,9 @@ def render_all(results: dict) -> dict[str, str]:
         "e1_published": table_e1_published(results["e1"], results["bench"]),
         "e2_ranking": table_e2_ranking(results["e2"]),
         "e2_budgets": table_e2_budgets(results["e2"]),
+        "e2_rules": table_e2_rules(
+            results["e2"], results["e2_rank"], results["e2_base"]
+        ),
         "e3_labels": table_e3_labels(results["e3"]),
         "compute": table_compute(results["e1"], results["e2_base"]),
         "chosen": table_chosen(results["e1"], results["e2_base"]),
