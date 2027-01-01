@@ -208,6 +208,10 @@ def table_e1_published(e1: dict, bench: dict) -> str:
     return markdown(["Setting", "Value"], rows)
 
 
+def _optional(value: float | None) -> str:
+    return "none" if value is None else f"{value:.3f}"
+
+
 def table_e2_ranking(e2: dict) -> str:
     r = e2["ranking"]
     threshold = e2["claims"]["ranking_usable"]["threshold"]
@@ -231,6 +235,13 @@ def table_e2_ranking(e2: dict) -> str:
         [
             "median per seed",
             ", ".join(f"{v:.3f}" for v in r["per_seed_median"]),
+        ],
+        [
+            f"median rho of the drugs whose base models trained at most "
+            f"{r['by_epochs']['median_epochs']:.0f} epochs on average, "
+            "and of the others",
+            f"{r['by_epochs']['median_rho_few']:.3f}, "
+            f"{_optional(r['by_epochs']['median_rho_many'])}",
         ],
         [
             "control: median Spearman rho inside a drug of the temperature alone",
@@ -667,12 +678,14 @@ def render_all(results: dict) -> dict[str, str]:
 
 
 def block(name: str, text: str) -> str:
-    return f"<!-- table:{name} -->\n{text}\n<!-- /table:{name} -->"
+    return f"[//]: # (table:{name})\n\n{text}\n\n[//]: # (/table:{name})"
 
 
 def readme_tables(readme: str) -> dict[str, str]:
     """The text between the table markers of the README, by table name."""
-    pattern = re.compile(r"<!-- table:(\w+) -->\n(.*?)\n<!-- /table:\1 -->", re.DOTALL)
+    pattern = re.compile(
+        r"\[//\]: # \(table:(\w+)\)\n\n(.*?)\n\n\[//\]: # \(/table:\1\)", re.DOTALL
+    )
     return {m.group(1): m.group(2) for m in pattern.finditer(readme)}
 
 
@@ -680,7 +693,8 @@ def update_readme(readme: str, tables: dict[str, str]) -> str:
     """Replace the marked tables of the README with freshly rendered ones."""
     for name, text in tables.items():
         pattern = re.compile(
-            rf"<!-- table:{name} -->\n.*?\n<!-- /table:{name} -->", re.DOTALL
+            rf"\[//\]: # \(table:{name}\)\n\n.*?\n\n\[//\]: # \(/table:{name}\)",
+            re.DOTALL,
         )
         found = pattern.search(readme)
         if found is None:
