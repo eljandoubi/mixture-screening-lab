@@ -1,0 +1,138 @@
+import numpy as np
+import pytest
+from toy import E2_TOY_PROTOCOL, toy_problem
+
+from mixture_screening import e2, e2_analysis
+from mixture_screening.campaigns import STRATEGIES
+from mixture_screening.e2_analysis import DrugRecord
+
+PROTOCOL = {
+    "bootstrap": {"replicates": 200, "level": 0.95, "seed": 1},
+    "claims": {"usable_spearman": 0.5},
+    "e2": {"budgets": [5, 10]},
+}
+
+
+def record(drug, n, budgets, seeds, exact, rho):
+    """Every strategy gets the same [seeds, budgets, (best, hit, recall)] numbers."""
+    block = np.array(seeds, dtype=float)
+    return DrugRecord(
+        drug, n, 2, tuple(budgets), np.array(rho), {"greedy": block}, np.array(exact)
+    )
+
+
+def hand_records():
+    # Drug 1: 20 candidates, budgets 5 and 10. Drug 2: 12 candidates, budget 5.
+    a = record(
+        1,
+        20,
+        (5, 10),
+        [[[0.8, 1, 0.4], [0.9, 1, 0.6]], [[0.9, 1, 0.6], [1.0, 1, 0.8]]],
+        [[0.6, 0.7, 0.25], [0.7, 0.9, 0.5]],
+        [0.4, 0.6],
+    )
+    b = record(
+        2,
+        12,
+        (5,),
+        [[[0.5, 0, 0.1]], [[0.7, 1, 0.3]]],
+        [[0.5, 0.5, 0.125]],
+        [0.8, 0.9],
+    )
+    return [a, b]
+
+
+def test_summary_averages_seeds_then_drugs_and_pairs_with_the_exact_baseline():
+    out = e2_analysis.summarize_campaigns(hand_records(), PROTOCOL)
+    five = out["budgets"]["5"]
+    assert five["n_drugs"] == 2
+    greedy = five["strategies"]["greedy"]
+    # Recall at 5: drug 1 (0.4 + 0.6) / 2 = 0.5, drug 2 (0.1 + 0.3) / 2 = 0.2.
+    assert greedy["recall"]["mean"] == pytest.approx(0.35)
+    assert greedy["best"]["mean"] == pytest.approx((0.85 + 0.6) / 2)
+    assert greedy["hit"]["mean"] == pytest.approx((1.0 + 0.5) / 2)
+    # Paired with the exact recall 0.25 and 0.125.
+    assert greedy["paired"]["recall"]["mean"] == pytest.approx(
+        ((0.5 - 0.25) + (0.2 - 0.125)) / 2
+    )
+    assert five["random_exact"]["recall"]["mean"] == pytest.approx((0.25 + 0.125) / 2)
+    # Equivalent budget: recall times candidates = 0.5 * 20 = 10 and
+    # 0.2 * 12 = 2.4; measurements saved = 10 - 5 = 5 and 2.4 - 5 = -2.6.
+    assert greedy["equivalent_budget"]["mean"] == pytest.approx(6.2)
+    assert greedy["measurements_saved"]["mean"] == pytest.approx(1.2)
+    assert greedy["recall"]["low"] <= greedy["recall"]["high"]
+    ten = out["budgets"]["10"]
+    assert ten["n_drugs"] == 1
+    # Drug 1 only: recall at 10 is (0.6 + 0.8) / 2 = 0.7, equivalent budget 14.
+    assert ten["strategies"]["greedy"]["recall"]["mean"] == pytest.approx(0.7)
+    assert ten["strategies"]["greedy"]["equivalent_budget"]["mean"] == pytest.approx(
+        14.0
+    )
+
+
+def test_ranking_trust_is_the_median_over_drugs_of_the_seed_mean_spearman():
+    out = e2_analysis.summarize_campaigns(hand_records(), PROTOCOL)
+    # Seed means 0.5 and 0.85: median 0.675; one of the two drugs reaches 0.5.
+    assert out["ranking"]["median"] == pytest.approx(0.675)
+    assert out["ranking"]["share_at_least_threshold"] == 1.0
+    assert out["ranking"]["per_seed_median"] == pytest.approx([0.6, 0.75])
+
+
+def fake_summary(low, saves_at=(20, 40), median=0.6):
+    def strategy(budget):
+        return {
+            "paired": {"recall": {"mean": 0.1, "low": low[budget], "high": 0.3}},
+            "equivalent_budget": {"mean": budget * 1.5},
+        }
+
+    budgets = {
+        str(b): {
+            "n_drugs": 100,
+            "strategies": {s: strategy(b) for s in ("greedy", "ucb")},
+        }
+        for b in (10, 20, 40)
+    }
+    ranking = {"median": median, "low": median - 0.1, "high": median + 0.1}
+    return {"ranking": ranking, "budgets": budgets}
+
+
+def test_claims_save_when_the_paired_interval_is_above_zero():
+    settings = {"usable_spearman": 0.5}
+    good = e2_analysis.e2_claims(
+        fake_summary({10: -0.01, 20: 0.02, 40: 0.03}), settings
+    )
+    assert good["ranking_usable"]["usable"] is True
+    greedy = good["search_saves_measurements"]["greedy"]
+    assert [greedy["per_budget"][b]["saves"] for b in ("10", "20", "40")] == [
+        False,
+        True,
+        True,
+    ]
+    assert greedy["fails"] is False
+    bad = e2_analysis.e2_claims(
+        fake_summary({10: 0.01, 20: -0.02, 40: 0.0}, median=0.4), settings
+    )
+    assert bad["ranking_usable"]["usable"] is False
+    assert bad["search_saves_measurements"]["ucb"]["fails"] is True
+
+
+def test_campaigns_run_on_a_toy_base_and_keep_the_exact_baseline(tmp_path):
+    table, compounds = toy_problem(rows=360)
+    folds = e2.drug_folds(np.arange(6), 2, 0)
+    for number, held in enumerate(folds):
+        e2.run_base_fold(table, compounds, E2_TOY_PROTOCOL, number, held, tmp_path)
+    base = e2.load_base(tmp_path, len(table), len(folds))
+    records = e2_analysis.run_campaigns(table, compounds, base, E2_TOY_PROTOCOL)
+    assert [r.drug for r in records] == list(range(6))
+    for r in records:
+        assert r.budgets == (5, 10, 20)  # 60 candidates allow budgets up to 30
+        assert set(r.metrics) == set(STRATEGIES)
+        assert r.metrics["greedy"].shape == (2, 3, 3)
+        expected = [b / r.n_candidates for b in r.budgets]
+        assert r.exact[:, 2].tolist() == pytest.approx(expected)
+        assert np.isfinite(r.spearman).all()
+    summary = e2_analysis.summarize_campaigns(records, E2_TOY_PROTOCOL)
+    assert summary["budgets"]["5"]["n_drugs"] == 6
+    assert "40" not in summary["budgets"]
+    for strategy in STRATEGIES:
+        assert strategy in summary["budgets"]["10"]["strategies"]

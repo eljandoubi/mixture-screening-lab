@@ -56,3 +56,30 @@ TOY_PROTOCOL = {
         },
     },
 }
+
+E2_TOY_PROTOCOL = {
+    **TOY_PROTOCOL,
+    "data": {"min_measurements": 30},
+    "claims": {"usable_spearman": 0.5},
+    "e2": {
+        "seeds": [0, 1],
+        "weight_decay": 1e-4,
+        "validation_fraction": 0.2,
+        "drugs_per_fold": 2,
+        "fold_seed": 0,
+        "budgets": [5, 10, 20, 40],
+        "batch": 5,
+        "top_fraction": 0.1,
+        "kappa": 1.0,
+        "ridge_penalty": 1.0,
+        "min_candidates_factor": 2,
+    },
+    "models": {
+        **TOY_PROTOCOL["models"],
+        "deep_sets": {
+            **TOY_PROTOCOL["models"]["deep_sets"],
+            "members": 2,
+            "max_epochs": 4,
+        },
+    },
+}
