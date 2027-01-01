@@ -7,6 +7,7 @@ from mixture_screening import e1, e1_analysis
 from mixture_screening.data import Table
 from mixture_screening.e1 import load_out_of_fold
 from mixture_screening.metrics import mae, rmse, spearman
+from mixture_screening.store import temporary_name, write_json
 
 
 def test_summary_is_the_mean_and_the_sample_standard_deviation():
@@ -189,3 +190,10 @@ def test_compute_summary_and_chosen_settings_from_records():
     assert chosen["drug"]["hgb"]["iterations"]["mean"] == 120.0
     assert chosen["drug"]["ridge"]["alpha"]["counts"] == {"100": 1, "1000": 1}
     assert chosen["random"]["hgb"]["max_leaf_nodes"]["counts"] == {"63": 1}
+
+
+def test_a_file_left_by_a_killed_write_is_no_task(tmp_path):
+    write_json(tmp_path / "random_s0_f0.json", record("random_s0_f0", {}, 1.0, {}))
+    killed = temporary_name(tmp_path / "random_s0_f1.json")
+    killed.write_text('{"task": "random_s0_f1"')
+    assert [r["task"] for r in e1_analysis.task_records(tmp_path)] == ["random_s0_f0"]

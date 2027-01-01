@@ -1,10 +1,17 @@
 import json
+from fnmatch import fnmatch
 
 import numpy as np
 import pytest
 
 from mixture_screening.protocol import load_protocol
-from mixture_screening.store import read_json, read_record, write_json, write_npz
+from mixture_screening.store import (
+    read_json,
+    read_record,
+    temporary_name,
+    write_json,
+    write_npz,
+)
 
 
 def test_write_json_converts_numpy_and_sorts_keys(tmp_path):
@@ -63,6 +70,17 @@ def test_write_json_rejects_values_it_cannot_write(tmp_path):
     with pytest.raises(TypeError):
         write_json(tmp_path / "x.json", {"a": object()})
     assert list(tmp_path.iterdir()) == []
+
+
+def test_a_temporary_name_is_outside_the_globs_that_read_a_cache(tmp_path):
+    # The analysis reads cache_dir/*.json and cache_dir/base_f*.json, so a file
+    # that a kill leaves behind must match neither.
+    for name in ("random_s0_f0.json", "base_f0.json", "e2_base.npz"):
+        temporary = temporary_name(tmp_path / name)
+        assert temporary.parent == tmp_path
+        assert temporary.name.endswith(".part")
+        assert not fnmatch(temporary.name, "*.json")
+        assert not fnmatch(temporary.name, "base_f*.json")
 
 
 def test_protocol_holds_the_settings_written_in_the_readme():

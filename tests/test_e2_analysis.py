@@ -10,6 +10,7 @@ from mixture_screening import e2, e2_analysis
 from mixture_screening.campaigns import STRATEGIES
 from mixture_screening.data import formulation_keys, group_ids
 from mixture_screening.e2_analysis import DrugRecord
+from mixture_screening.store import temporary_name
 
 PROTOCOL = {
     "bootstrap": {"replicates": 200, "level": 0.95, "seed": 1},
@@ -232,3 +233,6 @@ def test_base_summary_reads_the_fold_records(tmp_path):
     assert out["validation_rho_mean"] == pytest.approx(0.3)
     assert out["epochs_rank"]["mean"] == pytest.approx(196 / 6)
     assert out["epochs_rank"]["max"] == 41
+    killed = temporary_name(tmp_path / "base_f2.json")
+    killed.write_text('{"fold": 2')
+    assert e2_analysis.base_summary(tmp_path, max_epochs=40) == out

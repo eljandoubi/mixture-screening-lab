@@ -1,11 +1,11 @@
 """Download a file from a pinned URL and check its sha256."""
 
 import hashlib
-import os
 import shutil
 import urllib.request
-import uuid
 from pathlib import Path
+
+from mixture_screening.store import temporary_name
 
 
 def sha256_file(path: Path) -> str:
@@ -25,7 +25,7 @@ def ensure_file(
     if dest.exists() and sha256_file(dest) == sha256:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    part = dest.with_name(f"{dest.name}.{os.getpid()}-{uuid.uuid4().hex}.part")
+    part = temporary_name(dest)
     try:
         with opener(url, timeout=60) as response, part.open("xb") as handle:
             shutil.copyfileobj(response, handle)

@@ -49,9 +49,9 @@ def _plain(value):
     raise TypeError(f"cannot write {type(value).__name__} to json")
 
 
-def _temporary_name(path: Path, suffix: str) -> Path:
+def temporary_name(path: Path) -> Path:
     """A free name next to path, unique so that two runs cannot write the same one."""
-    return path.with_name(f"{path.name}.{os.getpid()}-{uuid.uuid4().hex}{suffix}")
+    return path.with_name(f"{path.name}.{os.getpid()}-{uuid.uuid4().hex}.part")
 
 
 def write_json(path: Path, payload: dict) -> Path:
@@ -59,7 +59,7 @@ def write_json(path: Path, payload: dict) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(_plain(payload), indent=1, sort_keys=True, allow_nan=False)
-    temporary = _temporary_name(path, ".partial.json")
+    temporary = temporary_name(path)
     try:
         with temporary.open("x") as handle:
             handle.write(text + "\n")
@@ -73,7 +73,7 @@ def write_npz(path: Path, **arrays: np.ndarray) -> Path:
     """Write the arrays compressed, and only move them onto path when complete."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = _temporary_name(path, ".partial.npz")
+    temporary = temporary_name(path)
     try:
         with temporary.open("xb") as handle:
             np.savez_compressed(handle, **arrays)

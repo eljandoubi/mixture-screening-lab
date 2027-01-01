@@ -330,7 +330,7 @@ python scripts/report.py --update
 pytest -q
 ```
 
-Without an install, prefix each command with `PYTHONPATH=src`. `run_e1.py` and `run_e2_base.py` cache every finished fold under `data/cache`, so a stopped run resumes where it stopped. Every cache file is written next to its place under a temporary name and moved onto it in one step, and a record that a kill cut short is read as unfinished, so its fold runs again. `python scripts/run_e2_campaigns.py --from-results` reruns the campaigns from the committed base predictions without training anything. `python scripts/report.py` prints the tables of this README from `results/*.json`.
+Without an install, prefix each command with `PYTHONPATH=src`. `run_e1.py` and `run_e2_base.py` cache every finished fold under `data/cache`, so a stopped run resumes where it stopped. Every cache file is written next to its place under a temporary name that ends in `.part` and moved onto it in one step. A fold counts as finished only when its record and its predictions are both there and readable, so a fold that a kill cut short runs again, and a `.part` file left behind is read by nothing. `python scripts/run_e2_campaigns.py --from-results` reruns the campaigns from the committed base predictions without training anything. `python scripts/report.py` prints the tables of this README from `results/*.json`.
 
 The files in `results/` were produced on macOS arm64 with Python 3.12.13, numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, scikit-learn 1.10.0, torch 2.16.0 (CPU build) and rdkit 2026.09.3. `pyproject.toml` gives lower bounds only, so other versions of these libraries can move the last decimals.
 
