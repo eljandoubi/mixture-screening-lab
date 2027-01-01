@@ -131,9 +131,10 @@ def data_check(
     for r, row_fr in enumerate(listed):
         if r in short_rows:
             continue
-        ours = sorted(v for v in row_fr if v > 0)
-        theirs = sorted(v for v in raw_fr[r] if v > 0)
-        if len(ours) != len(theirs) or not np.allclose(ours, theirs, atol=1e-9):
+        theirs = raw_fr[r]
+        if len(row_fr) < len(theirs):
+            theirs = theirs[theirs > 0]  # a shorter list leaves the zero entries out
+        if len(row_fr) != len(theirs) or not np.allclose(row_fr, theirs, atol=1e-9):
             mismatched += 1
     per_drug = pd.Series(table.drug).value_counts()
     systems = system_keys(table)

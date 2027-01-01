@@ -126,6 +126,16 @@ def test_data_check_flags_bad_sums_repeated_compounds_and_raw_mismatch():
     assert report["fractions_differing_from_raw"] >= 1
 
 
+def test_data_check_flags_fractions_swapped_against_the_raw_table():
+    rows = list(PROCESSED_ROWS)
+    # The two values of the raw row (40 and 60 percent) in the other order.
+    rows[4] = (1.5, 310.0, "[11.0, 10.0]", "[0.6, 0.4]", "[1]")
+    processed, compounds, raw = make_frames(rows)
+    report = data_check(processed, compounds, raw)
+    assert report["fractions_differing_from_raw"] == 1
+    assert report["fraction_sum_off"] == 0
+
+
 def test_table_arrays_have_the_expected_dtypes():
     processed, compounds, raw = make_frames()
     table = build_table(processed, compounds, raw)
