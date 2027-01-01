@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from mixture_screening.protocol import load_protocol
-from mixture_screening.store import write_json
+from mixture_screening.store import read_json, write_json, write_npz
 
 
 def test_write_json_converts_numpy_and_sorts_keys(tmp_path):
@@ -15,6 +15,23 @@ def test_write_json_converts_numpy_and_sorts_keys(tmp_path):
     text = path.read_text()
     assert json.loads(text) == {"a": [0, 1, 2], "b": 0.5, "c": 2}
     assert text.index('"a"') < text.index('"b"') < text.index('"c"')
+    assert [p.name for p in path.parent.iterdir()] == ["a.json"]
+
+
+def test_write_npz_writes_the_arrays_and_keeps_the_folder_clean(tmp_path):
+    path = write_npz(tmp_path / "x.npz", a=np.arange(3), b=np.zeros(2))
+    with np.load(path) as saved:
+        assert saved["a"].tolist() == [0, 1, 2]
+        assert saved["b"].tolist() == [0.0, 0.0]
+    assert [p.name for p in tmp_path.iterdir()] == ["x.npz"]
+
+
+def test_read_json_refuses_a_file_that_was_cut_short(tmp_path):
+    assert read_json(write_json(tmp_path / "a.json", {"a": 1})) == {"a": 1}
+    cut = tmp_path / "b.json"
+    cut.write_text('{"task": "random_s0_f0"')  # killed during the write
+    assert read_json(cut) is None
+    assert read_json(tmp_path / "gone.json") is None
 
 
 def test_write_json_turns_non_finite_numbers_into_null_and_stays_strict(tmp_path):
@@ -34,6 +51,7 @@ def test_write_json_turns_non_finite_numbers_into_null_and_stays_strict(tmp_path
 def test_write_json_rejects_values_it_cannot_write(tmp_path):
     with pytest.raises(TypeError):
         write_json(tmp_path / "x.json", {"a": object()})
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_protocol_holds_the_settings_written_in_the_readme():

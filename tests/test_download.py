@@ -38,7 +38,7 @@ def test_ensure_file_downloads_and_verifies(tmp_path):
     ensure_file("http://x/abc", dest, SHA_ABC, fake_opener(b"abc", calls))
     assert dest.read_bytes() == b"abc"
     assert calls == ["http://x/abc"]
-    assert not dest.with_name("abc.txt.part").exists()
+    assert [p.name for p in dest.parent.iterdir()] == ["abc.txt"]
 
 
 def test_ensure_file_skips_a_file_with_the_right_hash(tmp_path):
@@ -54,8 +54,18 @@ def test_ensure_file_rejects_a_wrong_payload_and_leaves_no_file(tmp_path):
     dest = tmp_path / "abc.txt"
     with pytest.raises(ValueError, match="differs from the pinned"):
         ensure_file("http://x/abc", dest, SHA_ABC, fake_opener(b"abd", []))
-    assert not dest.exists()
-    assert not dest.with_name("abc.txt.part").exists()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_transfer_that_breaks_leaves_no_file(tmp_path):
+    class Broken(FakeResponse):
+        def read(self, *args):
+            raise OSError("the connection dropped")
+
+    dest = tmp_path / "abc.txt"
+    with pytest.raises(OSError, match="the connection dropped"):
+        ensure_file("http://x/abc", dest, SHA_ABC, lambda url, timeout: Broken())
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_fetch_script_pins_every_url_to_the_commit_and_every_file_to_a_hash():

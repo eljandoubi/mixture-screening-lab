@@ -24,7 +24,7 @@ from mixture_screening.models import (
     mean_predictions,
 )
 from mixture_screening.splits import group_folds, inner_split, random_folds
-from mixture_screening.store import write_json
+from mixture_screening.store import read_json, write_json, write_npz
 
 SPLITS = ("random", "drug", "system", "check")
 MODELS = ("global_mean", "drug_mean", "ridge", "hgb", "deepsets")
@@ -87,8 +87,9 @@ def run_task(
     """Fit the models of one fold and cache their test predictions and settings."""
     cache_dir = Path(cache_dir)
     finished = cache_dir / f"{task.name}.json"
-    if finished.exists():
-        return json.loads(finished.read_text())
+    cached = read_json(finished)
+    if cached is not None:
+        return cached
     cache_dir.mkdir(parents=True, exist_ok=True)
     load_start = os.getloadavg()[0]
     settings = protocol["models"]
@@ -131,11 +132,11 @@ def run_task(
             "deepsets",
             lambda: fit_predict_deepsets(inputs, y, rows, settings["deep_sets"], seed),
         )
-    partial = cache_dir / f"{task.name}.partial.npz"
-    np.savez_compressed(
-        partial, test=test, **{f"pred_{m}": p for m, p in predictions.items()}
+    write_npz(
+        cache_dir / f"{task.name}.npz",
+        test=test,
+        **{f"pred_{m}": p for m, p in predictions.items()},
     )
-    os.replace(partial, cache_dir / f"{task.name}.npz")
     record = {
         "task": task.name,
         "rows": {"fit": len(fit), "val": len(val), "test": len(test)},

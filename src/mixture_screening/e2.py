@@ -22,7 +22,7 @@ from mixture_screening.features import (
 )
 from mixture_screening.metrics import spearman
 from mixture_screening.models import deepsets_inputs, scaled_labels
-from mixture_screening.store import write_json
+from mixture_screening.store import read_json, write_json, write_npz
 
 
 @dataclass(frozen=True)
@@ -110,8 +110,9 @@ def run_base_fold(
     """Train without the held-out drugs and predict their rows; cached when done."""
     cache_dir = Path(cache_dir)
     finished = cache_dir / f"base_f{fold}.json"
-    if finished.exists():
-        return json.loads(finished.read_text())
+    cached = read_json(finished)
+    if cached is not None:
+        return cached
     cache_dir.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     load_start = os.getloadavg()[0]
@@ -170,9 +171,8 @@ def run_base_fold(
     predicted = history.predictions["held"] * std + mean
     means, spreads = seed_summaries(predicted, chosen, per_seed)
     means_rank, spreads_rank = seed_summaries(predicted, ranked, per_seed)
-    partial = cache_dir / f"base_f{fold}.partial.npz"
-    np.savez_compressed(
-        partial,
+    write_npz(
+        cache_dir / f"base_f{fold}.npz",
         rows=held_rows,
         mean=means,
         std=spreads,
@@ -183,7 +183,6 @@ def run_base_fold(
         epochs_rank=np.array(ranked),
         val_rho=val_rho,
     )
-    os.replace(partial, cache_dir / f"base_f{fold}.npz")
     write_json(
         finished,
         {

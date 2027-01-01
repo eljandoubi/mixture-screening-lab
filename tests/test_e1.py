@@ -77,6 +77,17 @@ def test_a_finished_task_is_not_run_again(tmp_path, monkeypatch):
     assert e1.run_task(table, compounds, task, PROTOCOL, tmp_path) == first
 
 
+def test_a_task_whose_record_was_cut_short_runs_again(tmp_path):
+    table, compounds = toy_problem()
+    task = e1.Task("random", 0, 0)
+    first = e1.run_task(table, compounds, task, PROTOCOL, tmp_path)
+    (tmp_path / f"{task.name}.json").write_text('{"task": "random_s0_f0"')
+    again = e1.run_task(table, compounds, task, PROTOCOL, tmp_path)
+    assert again["task"] == first["task"]
+    assert again["rows"] == first["rows"]
+    assert again["info"] == first["info"]
+
+
 def test_test_labels_are_hidden_from_the_models(tmp_path, monkeypatch):
     table, compounds = toy_problem()
     task = e1.Task("random", 0, 2)

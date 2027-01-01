@@ -317,7 +317,7 @@ python scripts/report.py --update
 pytest -q
 ```
 
-Without an install, prefix each command with `PYTHONPATH=src`. `run_e1.py` and `run_e2_base.py` cache every finished fold under `data/cache`, so a stopped run resumes where it stopped. `python scripts/run_e2_campaigns.py --from-results` reruns the campaigns from the committed base predictions without training anything. `python scripts/report.py` prints the tables of this README from `results/*.json`.
+Without an install, prefix each command with `PYTHONPATH=src`. `run_e1.py` and `run_e2_base.py` cache every finished fold under `data/cache`, so a stopped run resumes where it stopped. Every cache file is written next to its place under a temporary name and moved onto it in one step, and a record that a kill cut short is read as unfinished, so its fold runs again. `python scripts/run_e2_campaigns.py --from-results` reruns the campaigns from the committed base predictions without training anything. `python scripts/report.py` prints the tables of this README from `results/*.json`.
 
 On Colab, use a CPU runtime and run the same commands in cells after `!pip install -q -e ".[dev]"`; the scripts need no GPU.
 
