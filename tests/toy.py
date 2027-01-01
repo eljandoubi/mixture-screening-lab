@@ -60,7 +60,13 @@ TOY_PROTOCOL = {
 E2_TOY_PROTOCOL = {
     **TOY_PROTOCOL,
     "data": {"min_measurements": 30},
-    "claims": {"usable_spearman": 0.5},
+    "claims": {
+        "twin_share": 0.5,
+        "random_mae_limit": 0.13,
+        "holdout_mae": 0.33,
+        "holdout_tolerance": 0.15,
+        "usable_spearman": 0.5,
+    },
     "noise": {"min_temperatures": 5},
     "e2": {
         "seeds": [0, 1],

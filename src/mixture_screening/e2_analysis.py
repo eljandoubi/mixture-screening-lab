@@ -276,3 +276,12 @@ def base_summary(cache_dir: Path, max_epochs: int) -> dict:
             np.mean([v for r in records for v in r["val_rmse"]])
         ),
     }
+
+
+def e2_results(records: list[DrugRecord], protocol: dict) -> dict:
+    """The complete E2 result file: campaigns, claims and settings."""
+    result = summarize_campaigns(records, protocol)
+    result["claims"] = e2_claims(result, protocol["claims"])
+    max_epochs = protocol["models"]["deep_sets"]["max_epochs"]
+    result["settings"] = {**protocol["e2"], "max_epochs": max_epochs}
+    return result

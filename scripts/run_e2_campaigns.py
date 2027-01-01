@@ -10,12 +10,7 @@ from mixture_screening.e2 import (
     read_base,
     save_base,
 )
-from mixture_screening.e2_analysis import (
-    base_summary,
-    e2_claims,
-    run_campaigns,
-    summarize_campaigns,
-)
+from mixture_screening.e2_analysis import base_summary, e2_results, run_campaigns
 from mixture_screening.features import Compounds
 from mixture_screening.protocol import load_protocol
 from mixture_screening.store import load_table, write_json
@@ -39,23 +34,15 @@ def main() -> None:
     compounds = Compounds.from_frame(
         table.compounds, features["radius"], features["n_bits"]
     )
+    max_epochs = protocol["models"]["deep_sets"]["max_epochs"]
     if not args.from_results:
         drugs = eligible_drugs(table, protocol["data"]["min_measurements"])
         n_folds = len(drug_folds(drugs, e2["drugs_per_fold"], e2["fold_seed"]))
         save_base(args.base, load_base(args.cache_dir, len(table), n_folds))
-    base = read_base(args.base)
-    records = run_campaigns(table, compounds, base, protocol)
-    summary = summarize_campaigns(records, protocol)
-    summary["claims"] = e2_claims(summary, protocol["claims"])
-    summary["settings"] = {
-        **e2,
-        "max_epochs": protocol["models"]["deep_sets"]["max_epochs"],
-    }
-    if not args.from_results:
-        summary["base"] = base_summary(
-            args.cache_dir, protocol["models"]["deep_sets"]["max_epochs"]
-        )
-    print(write_json(args.out, summary))
+        summary = base_summary(args.cache_dir, max_epochs)
+        print(write_json(args.out.with_name("e2_base.json"), summary))
+    records = run_campaigns(table, compounds, read_base(args.base), protocol)
+    print(write_json(args.out, e2_results(records, protocol)))
 
 
 if __name__ == "__main__":

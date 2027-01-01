@@ -3,13 +3,7 @@
 import argparse
 from pathlib import Path
 
-from mixture_screening.e1_analysis import (
-    chosen_settings,
-    compute_summary,
-    e1_claims,
-    e1_metrics,
-    task_records,
-)
+from mixture_screening.e1_analysis import e1_results
 from mixture_screening.protocol import load_protocol
 from mixture_screening.store import load_table, write_json
 
@@ -22,17 +16,7 @@ def main() -> None:
     args = parser.parse_args()
     protocol = load_protocol()
     table = load_table(args.data_dir)
-    metrics = e1_metrics(table, args.cache_dir, protocol)
-    metrics["claims"] = e1_claims(metrics, protocol["claims"])
-    records = task_records(args.cache_dir)
-    metrics["compute"] = compute_summary(records)
-    metrics["chosen"] = chosen_settings(records)
-    metrics["settings"] = {
-        "seeds": protocol["splits"]["seeds"],
-        "n_folds": protocol["splits"]["n_folds"],
-        "bootstrap": protocol["bootstrap"],
-        "rows": len(table),
-    }
+    metrics = e1_results(table, args.cache_dir, protocol)
     print(write_json(args.out, metrics))
 
 

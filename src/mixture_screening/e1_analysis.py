@@ -296,3 +296,29 @@ def chosen_settings(records: list[dict]) -> dict:
         }
         for split, by_model in values.items()
     }
+
+
+def e1_results(
+    table: Table,
+    cache_dir: Path,
+    protocol: dict,
+    splits: tuple[str, ...] = SPLITS,
+    seeds: list[int] | None = None,
+) -> dict:
+    """The complete E1 result file: metrics, claims, compute and chosen settings."""
+    result = e1_metrics(table, cache_dir, protocol, splits, seeds)
+    result["claims"] = e1_claims(result, protocol["claims"])
+    records = task_records(cache_dir)
+    result["compute"] = compute_summary(records)
+    result["chosen"] = chosen_settings(records)
+    result["settings"] = {
+        "seeds": protocol["splits"]["seeds"] if seeds is None else seeds,
+        "n_folds": protocol["splits"]["n_folds"],
+        "bootstrap": protocol["bootstrap"],
+        "rows": len(table),
+        "caps": {
+            "hgb_iterations": protocol["models"]["hgb"]["max_iter"],
+            "deepsets_epochs": protocol["models"]["deep_sets"]["max_epochs"],
+        },
+    }
+    return result
